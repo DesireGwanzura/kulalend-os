@@ -1,0 +1,17 @@
+{
+  "name": "KulaLend OS — Micro-Lending & Capital Pool",
+  "short_name": "KulaLend OS",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0b1120",
+  "theme_color": "#059669",
+  "description": "NCA-compliant micro-lending, compound remaining-balance interest, and owner capital pool OS.",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

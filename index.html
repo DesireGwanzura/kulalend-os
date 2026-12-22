@@ -1,0 +1,2558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0b1120" />
+  <title>KulaLend OS — Client-Ready Micro-Lending &amp; Capital Pool OS</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-alt: #f1f5f9;
+      --sidebar: #0b1120;
+      --sidebar-card: #131c31;
+      --sidebar-border: #1e293b;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --emerald: #059669;
+      --emerald-light: #10b981;
+      --emerald-bg: #ecfdf5;
+      --emerald-border: #a7f3d0;
+      --sky: #0284c7;
+      --sky-bg: #f0f9ff;
+      --indigo: #4f46e5;
+      --indigo-bg: #eef2ff;
+      --amber: #d97706;
+      --amber-bg: #fffbeb;
+      --rose: #e11d48;
+      --rose-bg: #fff1f2;
+      --radius: 14px;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-lg: 0 20px 40px -12px rgba(15, 23, 42, 0.25);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg); color: var(--text);
+      -webkit-font-smoothing: antialiased; line-height: 1.5; overflow-x: hidden;
+    }
+    button, input, select, textarea { font-family: inherit; }
+    button { cursor: pointer; }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+
+    .app-shell { display: flex; min-height: 100vh; }
+
+    /* Sidebar */
+    .sidebar {
+      width: 264px; background: var(--sidebar); color: #cbd5e1;
+      display: flex; flex-direction: column; border-right: 1px solid var(--sidebar-border);
+      position: fixed; top: 0; left: 0; bottom: 0; height: 100vh; z-index: 40;
+      transition: transform 0.2s ease;
+    }
+    .sidebar-brand {
+      padding: 18px 20px; border-bottom: 1px solid var(--sidebar-border);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .brand-left { display: flex; align-items: center; gap: 11px; min-width: 0; }
+    .brand-mark {
+      width: 38px; height: 38px; border-radius: 11px; flex-shrink: 0;
+      background: linear-gradient(135deg, #34d399, #059669);
+      color: #064e3b; font-weight: 800; font-size: 14px;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.25);
+    }
+    .brand-title { font-size: 15px; font-weight: 700; color: #ffffff; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .brand-sub { font-size: 11px; color: #34d399; display: flex; align-items: center; gap: 6px; margin-top: 2px; font-weight: 500; }
+    .pulse-dot { width: 6px; height: 6px; border-radius: 50%; background: #34d399; display: inline-block; }
+
+    .sidebar-liquidity {
+      margin: 14px 14px 6px; padding: 13px 14px; border-radius: 12px;
+      background: var(--sidebar-card); border: 1px solid var(--sidebar-border);
+    }
+    .liq-label { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.06em; color: #94a3b8; font-weight: 600; }
+    .liq-val { font-size: 19px; font-weight: 800; color: #ffffff; margin-top: 3px; }
+    .liq-bar-bg { height: 6px; background: #1e293b; border-radius: 99px; overflow: hidden; margin-top: 9px; }
+    .liq-bar-fill { height: 100%; background: linear-gradient(90deg, #10b981, #34d399); border-radius: 99px; transition: width 0.3s ease; }
+    .liq-meta { font-size: 11px; color: #94a3b8; margin-top: 6px; display: flex; justify-content: space-between; }
+
+    .sidebar-nav { flex: 1; padding: 8px 12px; overflow-y: auto; display: flex; flex-direction: column; gap: 3px; }
+    .nav-btn {
+      width: 100%; display: flex; align-items: center; gap: 10px;
+      padding: 9.5px 12px; border-radius: 10px; border: none; background: transparent;
+      color: #cbd5e1; font-size: 13px; font-weight: 500; text-align: left; transition: all 0.15s ease;
+    }
+    .nav-btn:hover { background: rgba(255, 255, 255, 0.06); color: #ffffff; }
+    .nav-btn.active { background: rgba(16, 185, 129, 0.15); color: #34d399; font-weight: 600; }
+    .nav-btn svg { width: 16px; height: 16px; flex-shrink: 0; }
+    .nav-badge {
+      margin-left: auto; font-size: 10.5px; font-weight: 700; padding: 1px 7px;
+      border-radius: 99px; background: rgba(225, 29, 72, 0.22); color: #fda4af;
+    }
+
+    .sidebar-footer { padding: 12px 14px; border-top: 1px solid var(--sidebar-border); display: flex; flex-direction: column; gap: 7px; }
+    .cycle-pill {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 7px 10px; border-radius: 9px; background: var(--sidebar-card);
+      border: 1px solid var(--sidebar-border); font-size: 11.5px; color: #94a3b8;
+    }
+    .cycle-pill strong { color: #f8fafc; }
+    .btn-sidebar-ghost {
+      width: 100%; padding: 7px 10px; border-radius: 9px; border: 1px solid var(--sidebar-border);
+      background: transparent; color: #94a3b8; font-size: 11.5px; font-weight: 500;
+    }
+    .btn-sidebar-ghost:hover { background: var(--sidebar-card); color: #ffffff; }
+
+    /* Mobile Header */
+    .mobile-header {
+      display: none; position: sticky; top: 0; z-index: 35;
+      background: var(--sidebar); color: #ffffff; padding: 12px 16px;
+      align-items: center; justify-content: space-between; border-bottom: 1px solid var(--sidebar-border);
+    }
+    .sidebar-backdrop { display: none; position: fixed; inset: 0; background: rgba(11, 17, 32, 0.6); z-index: 38; }
+
+    .main-col { flex: 1; min-width: 0; margin-left: 264px; display: flex; flex-direction: column; min-height: 100vh; }
+
+    /* Top Bar */
+    .topbar {
+      position: sticky; top: 0; z-index: 25;
+      background: rgba(255, 255, 255, 0.94); backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border); padding: 13px 26px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .topbar-left h1 { margin: 0; font-size: 18.5px; font-weight: 800; color: var(--text); letter-spacing: -0.02em; }
+    .topbar-left p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+    .topbar-right { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+    .role-switcher {
+      display: inline-flex; background: var(--surface-alt); border: 1px solid var(--border);
+      border-radius: 10px; padding: 3px; gap: 2px;
+    }
+    .role-btn {
+      border: none; background: transparent; color: var(--muted);
+      font-size: 12px; font-weight: 600; padding: 5.5px 10px; border-radius: 7px; transition: all 0.15s ease;
+    }
+    .role-btn.active { background: #ffffff; color: var(--text); box-shadow: var(--shadow-sm); }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      border-radius: 10px; font-size: 12.5px; font-weight: 600; padding: 8px 13px;
+      border: 1px solid transparent; transition: all 0.15s ease; white-space: nowrap;
+    }
+    .btn svg { width: 15px; height: 15px; }
+    .btn-primary { background: var(--emerald); color: #ffffff; }
+    .btn-primary:hover { background: #047857; }
+    .btn-dark { background: #0f172a; color: #ffffff; }
+    .btn-dark:hover { background: #1e293b; }
+    .btn-outline { background: #ffffff; color: var(--text); border-color: #cbd5e1; }
+    .btn-outline:hover { background: var(--bg); }
+    .btn-amber { background: #fef3c7; color: #92400e; border-color: #fde68a; }
+    .btn-amber:hover { background: #fde68a; }
+    .btn-soft-emerald { background: var(--emerald-bg); color: #047857; border-color: var(--emerald-border); }
+    .btn-soft-emerald:hover { background: #d1fae5; }
+    .btn-soft-sky { background: var(--sky-bg); color: #0369a1; border-color: #bae6fd; }
+    .btn-soft-sky:hover { background: #e0f2fe; }
+    .btn-sm { padding: 5.5px 10px; font-size: 11.5px; border-radius: 8px; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .content-wrap {
+      padding: 22px 26px 40px; max-width: 1320px; width: 100%; margin: 0 auto;
+      display: flex; flex-direction: column; gap: 20px;
+    }
+
+    /* Cards & Grids */
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-sm); }
+    .card-pad { padding: 19px 20px; }
+    .card-header {
+      padding: 15px 20px; border-bottom: 1px solid #f1f5f9;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .card-title { font-size: 15px; font-weight: 700; color: var(--text); margin: 0; }
+    .card-sub { font-size: 12px; color: var(--muted); margin: 2px 0 0; }
+
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+    .grid-2-1 { display: grid; grid-template-columns: 2fr 1fr; gap: 18px; }
+    .grid-1-2 { display: grid; grid-template-columns: 1fr 2fr; gap: 18px; }
+
+    .kpi-top { display: flex; align-items: center; justify-content: space-between; }
+    .kpi-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+    .kpi-icon { width: 32px; height: 32px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 13px; }
+    .kpi-val { font-size: 23px; font-weight: 800; color: var(--text); margin-top: 7px; letter-spacing: -0.02em; }
+    .kpi-foot { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+    /* Badges */
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px;
+      border-radius: 99px; font-size: 11px; font-weight: 600; border: 1px solid transparent; white-space: nowrap;
+    }
+    .badge-emerald { background: var(--emerald-bg); color: #047857; border-color: var(--emerald-border); }
+    .badge-sky { background: var(--sky-bg); color: #0369a1; border-color: #bae6fd; }
+    .badge-amber { background: var(--amber-bg); color: #b45309; border-color: #fde68a; }
+    .badge-rose { background: var(--rose-bg); color: #be123c; border-color: #fecdd3; }
+    .badge-slate { background: var(--surface-alt); color: #475569; border-color: var(--border); }
+
+    .prog-bg { width: 100%; height: 7px; background: #e2e8f0; border-radius: 99px; overflow: hidden; }
+    .prog-fill { height: 100%; border-radius: 99px; transition: width 0.3s ease; }
+
+    .table-wrap { width: 100%; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; text-align: left; }
+    th {
+      background: #f8fafc; font-size: 11px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.05em; color: var(--muted); padding: 11px 16px;
+      border-bottom: 1px solid var(--border); white-space: nowrap;
+    }
+    td { padding: 12.5px 16px; border-bottom: 1px solid #f1f5f9; font-size: 13px; vertical-align: middle; }
+    tbody tr:hover { background: #f8fafc; }
+    .text-right { text-align: right; }
+
+    .filter-bar { padding: 14px 16px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+    .pill-group { display: flex; flex-wrap: wrap; gap: 6px; }
+    .pill-btn { border: none; padding: 6px 12px; border-radius: 9px; font-size: 12px; font-weight: 600; background: var(--surface-alt); color: #475569; }
+    .pill-btn.active { background: #0f172a; color: #ffffff; }
+
+    .search-box { position: relative; min-width: 210px; }
+    .search-box input {
+      width: 100%; padding: 8px 12px 8px 34px; border-radius: 10px; border: 1px solid #cbd5e1; font-size: 13px; outline: none;
+    }
+    .search-box input:focus { border-color: var(--emerald); box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.14); }
+    .search-box svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); width: 15px; height: 15px; color: #94a3b8; }
+
+    .chart-legend { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; margin-top: 10px; font-size: 12px; color: var(--muted); }
+    .legend-dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; margin-right: 5px; vertical-align: middle; }
+
+    .activity-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 0; border-bottom: 1px solid #f1f5f9; }
+    .activity-item:last-child { border-bottom: none; }
+    .act-left { display: flex; align-items: center; gap: 11px; min-width: 0; }
+    .act-icon { width: 34px; height: 34px; border-radius: 10px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 13px; }
+    .act-title { font-size: 13px; font-weight: 600; color: var(--text); }
+    .act-sub { font-size: 11.5px; color: var(--muted); }
+
+    .portal-banner {
+      background: linear-gradient(135deg, #0b1120, #13233f); color: #ffffff;
+      border-radius: var(--radius); padding: 20px 24px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px;
+    }
+    .portal-banner select {
+      background: rgba(255, 255, 255, 0.12); color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 9px; padding: 7px 12px; font-size: 13px; font-weight: 600;
+    }
+    .portal-banner select option { color: #0f172a; }
+
+    /* Modals */
+    .modal-overlay {
+      position: fixed; inset: 0; z-index: 60; background: rgba(15, 23, 42, 0.58);
+      backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal-box {
+      background: #ffffff; border-radius: 18px; border: 1px solid var(--border);
+      box-shadow: var(--shadow-lg); width: 100%; max-width: 520px; max-height: 92vh;
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+    .modal-box.wide { max-width: 660px; }
+    .modal-head {
+      padding: 15px 22px; border-bottom: 1px solid #f1f5f9; background: #f8fafc;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .modal-head h2 { margin: 0; font-size: 15.5px; font-weight: 700; }
+    .modal-head p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+    .modal-close { border: none; background: transparent; color: #64748b; padding: 6px; border-radius: 8px; font-size: 18px; line-height: 1; }
+    .modal-close:hover { background: #e2e8f0; color: #0f172a; }
+    .modal-body { padding: 18px 22px; overflow-y: auto; display: flex; flex-direction: column; gap: 13px; }
+    .modal-foot { padding: 13px 22px; border-top: 1px solid #f1f5f9; display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .field label { display: block; font-size: 12px; font-weight: 600; color: #334155; margin-bottom: 5px; }
+    .field input, .field select, .field textarea {
+      width: 100%; padding: 8.5px 11px; border-radius: 10px; border: 1px solid #cbd5e1;
+      font-size: 13px; background: #ffffff; color: var(--text); outline: none;
+    }
+    .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--emerald); box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.14); }
+    .file-drop {
+      border: 1.5px dashed #cbd5e1; border-radius: 10px; padding: 10px 12px;
+      background: #f8fafc; font-size: 12px; color: var(--muted);
+    }
+
+    .dark-summary {
+      background: #0f172a; color: #e2e8f0; border-radius: 12px; padding: 13px 15px;
+      font-size: 12.5px; display: flex; flex-direction: column; gap: 6px;
+    }
+    .dark-summary .row { display: flex; justify-content: space-between; align-items: center; }
+    .dark-summary .divider { border-top: 1px solid #1e293b; padding-top: 7px; margin-top: 2px; font-weight: 700; font-size: 13.5px; color: #ffffff; }
+    .soft-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; font-size: 12.5px; }
+
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; z-index: 80;
+      background: #0f172a; color: #ffffff; border: 1px solid #334155; border-radius: 12px;
+      padding: 12px 16px; font-size: 13px; font-weight: 600; box-shadow: var(--shadow-lg);
+      display: none; align-items: center; gap: 10px;
+    }
+    .toast.show { display: flex; }
+
+    @media (max-width: 1120px) {
+      .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-2-1, .grid-1-2 { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 900px) {
+      .mobile-header { display: flex; }
+      .sidebar { position: fixed; left: 0; top: 0; bottom: 0; transform: translateX(-100%); }
+      .main-col { margin-left: 0; }
+      .sidebar.open { transform: translateX(0); }
+      .sidebar-backdrop.open { display: block; }
+      .topbar { padding: 12px 16px; }
+      .content-wrap { padding: 16px; }
+      .grid-3, .grid-2 { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 560px) {
+      .grid-4, .form-row { grid-template-columns: 1fr; }
+    }
+  </style>
+  <link rel="manifest" href="manifest.json" />
+  <script src="config.js"></script>
+</head>
+<body>
+
+  <!-- Mobile Header -->
+  <header class="mobile-header">
+    <div class="brand-left">
+      <div class="brand-mark" style="width:32px;height:32px;font-size:12px;">KL</div>
+      <div>
+        <div id="mobileBrandTitle" class="brand-title" style="font-size:14px;">KulaLend OS</div>
+        <div class="brand-sub" style="font-size:10.5px;">Client-Ready Beta</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <button id="mobileQuickDepositBtn" type="button" class="btn btn-primary btn-sm">+ Deposit</button>
+      <button id="mobileMenuBtn" type="button" aria-label="Menu" class="btn btn-dark btn-sm" style="border-color:#334155;">Menu</button>
+    </div>
+  </header>
+
+  <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+
+  <div class="app-shell">
+    <!-- Sidebar -->
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-left">
+          <div id="brandMark" class="brand-mark">KL</div>
+          <div style="min-width:0;">
+            <div id="sidebarBrandTitle" class="brand-title">KulaLend OS</div>
+            <div id="sidebarNcrLabel" class="brand-sub"><span class="pulse-dot"></span>NCRCP-READY</div>
+          </div>
+        </div>
+        <button id="closeSidebarBtn" type="button" class="modal-close" style="color:#94a3b8;display:none;" aria-label="Close">&times;</button>
+      </div>
+
+      <div class="sidebar-liquidity">
+        <div class="liq-label">Available Pool Liquidity</div>
+        <div id="sidebarLiquidity" class="liq-val tabular">R 0.00</div>
+        <div class="liq-bar-bg"><div id="sidebarLiquidityBar" class="liq-bar-fill" style="width:65%;"></div></div>
+        <div class="liq-meta">
+          <span id="sidebarUtilizationText">0% deployed</span>
+          <span id="sidebarProfitText" style="color:#34d399;font-weight:600;">R 0 profit</span>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav" id="sidebarNav">
+        <button type="button" data-view="overview" class="nav-btn active">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+          <span>Overview</span>
+        </button>
+        <button type="button" data-view="owners" class="nav-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span>Owners &amp; Profits</span>
+        </button>
+        <button type="button" data-view="borrowers" class="nav-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <span>Borrower Profiles</span>
+        </button>
+        <button type="button" data-view="loans" class="nav-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg>
+          <span>Loans &amp; Repayments</span>
+          <span id="navOverdueBadge" class="nav-badge" style="display:none;">0</span>
+        </button>
+        <button type="button" data-view="unmatched" class="nav-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
+          <span>Auto-Deposits</span>
+          <span id="navUnmatchedBadge" class="nav-badge" style="display:none;background:rgba(245,158,11,0.22);color:#fcd34d;">0</span>
+        </button>
+        <button type="button" data-view="ledger" class="nav-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+          <span>Double-Entry Ledger</span>
+        </button>
+        <button type="button" data-view="compliance" class="nav-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+          <span>Compliance &amp; NCR</span>
+        </button>
+        <button type="button" data-view="settings" class="nav-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>Settings &amp; Backup</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="cycle-pill">
+          <span>Billing Cycle</span>
+          <strong id="sidebarCycleLabel">Dec 2026</strong>
+        </div>
+        <button id="runRolloverBtn" type="button" class="btn btn-amber btn-sm" style="width:100%;">Run Monthly Compound</button>
+        <button id="resetDemoBtn" type="button" class="btn-sidebar-ghost">Reset Sample Data</button>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="main-col">
+      <div class="topbar">
+        <div class="topbar-left">
+          <h1 id="pageTitle">Overview</h1>
+          <p id="pageSubtitle">Capital pool, compound loan book, owner profit share, and collections</p>
+        </div>
+        <div class="topbar-right">
+          <div class="role-switcher" role="group" aria-label="Portal View">
+            <button type="button" data-role="admin" class="role-btn active">Admin</button>
+            <button type="button" data-role="owner" class="role-btn">Owner Portal</button>
+            <button type="button" data-role="debtor" class="role-btn">Debtor Portal</button>
+          </div>
+          <button id="openDepositModalBtn" type="button" class="btn btn-primary">+ Owner Deposit</button>
+          <button id="openRepaymentModalBtn" type="button" class="btn btn-dark">Record Repayment</button>
+          <button id="openLoanModalBtn" type="button" class="btn btn-outline">+ New Loan</button>
+        </div>
+      </div>
+
+      <main id="mainContent" class="content-wrap"></main>
+    </div>
+  </div>
+
+  <!-- ================= MODALS ================= -->
+
+  <!-- 1. Owner Deposit Modal (with POP attachment) -->
+  <div id="depositModal" class="modal-overlay">
+    <div class="modal-box">
+      <div class="modal-head">
+        <div>
+          <h2>Owner Monthly Capital Deposit</h2>
+          <p>Add monthly capital and attach optional Proof of Payment (POP)</p>
+        </div>
+        <button type="button" data-close-modal="depositModal" class="modal-close">&times;</button>
+      </div>
+      <form id="depositForm">
+        <div class="modal-body">
+          <div class="field">
+            <label for="depositOwner">Owner / Partner</label>
+            <select id="depositOwner" required></select>
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label for="depositMonth">Contribution Month</label>
+              <input id="depositMonth" type="month" required />
+            </div>
+            <div class="field">
+              <label for="depositAmount">Amount (ZAR)</label>
+              <input id="depositAmount" type="number" min="100" step="50" required />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label for="depositMethod">Payment Rail</label>
+              <select id="depositMethod">
+                <option value="Instant EFT">Instant EFT</option>
+                <option value="PayShap">PayShap</option>
+                <option value="Bank Transfer">Bank Transfer</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="depositRef">Reference</label>
+              <input id="depositRef" type="text" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="depositPopFile">Proof of Payment Slip (Optional Image/PDF)</label>
+            <div class="file-drop">
+              <input id="depositPopFile" type="file" accept="image/*,.pdf" />
+            </div>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button type="button" data-close-modal="depositModal" class="btn btn-outline">Cancel</button>
+          <button type="submit" class="btn btn-primary">Confirm Deposit</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 2. Owner Profit Payout / Reinvest Modal -->
+  <div id="profitModal" class="modal-overlay">
+    <div class="modal-box">
+      <div class="modal-head">
+        <div>
+          <h2>Owner Profit Payout or Reinvestment</h2>
+          <p>Withdraw earned interest/fee dividends or reinvest into pool equity</p>
+        </div>
+        <button type="button" data-close-modal="profitModal" class="modal-close">&times;</button>
+      </div>
+      <form id="profitForm">
+        <div class="modal-body">
+          <div class="field">
+            <label for="profitOwner">Owner / Partner</label>
+            <select id="profitOwner" required></select>
+          </div>
+          <div class="soft-box">
+            <div style="display:flex;justify-content:space-between;">
+              <span style="color:var(--muted);">Available Earned Profit Share</span>
+              <strong id="profitAvailableVal" class="tabular" style="color:var(--emerald);">R 0.00</strong>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label for="profitAction">Action</label>
+              <select id="profitAction">
+                <option value="withdraw">Withdraw Dividend (Cash Out)</option>
+                <option value="reinvest">Reinvest into Capital Pool</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="profitAmount">Amount (ZAR)</label>
+              <input id="profitAmount" type="number" min="1" step="0.01" required />
+            </div>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button type="button" data-close-modal="profitModal" class="btn btn-outline">Cancel</button>
+          <button type="submit" class="btn btn-primary">Process Profit Action</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 3. Add Owner Modal -->
+  <div id="addOwnerModal" class="modal-overlay">
+    <div class="modal-box">
+      <div class="modal-head">
+        <div>
+          <h2>Add Pool Owner / Partner</h2>
+          <p>Register a new monthly capital contributor</p>
+        </div>
+        <button type="button" data-close-modal="addOwnerModal" class="modal-close">&times;</button>
+      </div>
+      <form id="addOwnerForm">
+        <div class="modal-body">
+          <div class="field">
+            <label for="newOwnerName">Full Name</label>
+            <input id="newOwnerName" type="text" required placeholder="e.g. Kagiso Molefe" />
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label for="newOwnerRole">Role</label>
+              <select id="newOwnerRole">
+                <option value="Co-Owner">Co-Owner</option>
+                <option value="Managing Partner">Managing Partner</option>
+                <option value="Capital Partner">Capital Partner</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="newOwnerTarget">Monthly Target (ZAR)</label>
+              <input id="newOwnerTarget" type="number" min="500" step="100" value="5000" required />
+            </div>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button type="button" data-close-modal="addOwnerModal" class="btn btn-outline">Cancel</button>
+          <button type="submit" class="btn btn-dark">Add Owner</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 4. Add Borrower Modal (with FICA Doc upload) -->
+  <div id="addBorrowerModal" class="modal-overlay">
+    <div class="modal-box">
+      <div class="modal-head">
+        <div>
+          <h2>Register Borrower Profile</h2>
+          <p>Save KYC details, ID document, and credit limit for fast repeat lending</p>
+        </div>
+        <button type="button" data-close-modal="addBorrowerModal" class="modal-close">&times;</button>
+      </div>
+      <form id="addBorrowerForm">
+        <div class="modal-body">
+          <div class="form-row">
+            <div class="field">
+              <label for="newBorrowerName">Full Name</label>
+              <input id="newBorrowerName" type="text" required placeholder="e.g. Bongani Sithole" />
+            </div>
+            <div class="field">
+              <label for="newBorrowerPhone">WhatsApp Number</label>
+              <input id="newBorrowerPhone" type="tel" required placeholder="+27 82 555 0194" />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label for="newBorrowerId">SA ID (Last 4 digits)</label>
+              <input id="newBorrowerId" type="text" maxlength="4" required placeholder="0842" />
+            </div>
+            <div class="field">
+              <label for="newBorrowerLimit">Approved Credit Limit (ZAR)</label>
+              <input id="newBorrowerLimit" type="number" min="500" step="500" value="8000" required />
+            </div>
+          </div>
+          <div class="field">
+            <label for="newBorrowerKycFile">FICA ID / Proof of Residence (Optional)</label>
+            <div class="file-drop">
+              <input id="newBorrowerKycFile" type="file" accept="image/*,.pdf" />
+            </div>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button type="button" data-close-modal="addBorrowerModal" class="btn btn-outline">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Borrower</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 5. Record Debtor Repayment Modal (Waterfall + POP Slip) -->
+  <div id="repaymentModal" class="modal-overlay">
+    <div class="modal-box">
+      <div class="modal-head">
+        <div>
+          <h2>Record Debtor Repayment</h2>
+          <p>Waterfall allocation: Fees &rarr; Accrued Interest &rarr; Principal</p>
+        </div>
+        <button type="button" data-close-modal="repaymentModal" class="modal-close">&times;</button>
+      </div>
+      <form id="repaymentForm">
+        <div class="modal-body">
+          <div class="field">
+            <label for="repayLoanSelect">Active Loan / Debtor</label>
+            <select id="repayLoanSelect" required></select>
+          </div>
+          <div class="soft-box">
+            <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
+              <span style="color:var(--muted);">Total Remaining Balance</span>
+              <strong id="repaySummaryBalance" class="tabular">R 0.00</strong>
+            </div>
+            <div style="font-size:11.5px;color:var(--muted);margin-bottom:8px;">
+              <span id="repayBreakdownLine">Principal: R 0 | Interest: R 0 | Fees: R 0</span>
+            </div>
+            <div style="display:flex;gap:8px;">
+              <button id="fillHalfBtn" type="button" class="btn btn-outline btn-sm" style="flex:1;">Pay Half (Test Compound)</button>
+              <button id="fillFullBalanceBtn" type="button" class="btn btn-soft-emerald btn-sm" style="flex:1;">Settle Full Balance</button>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label for="repayAmount">Amount Paid (ZAR)</label>
+              <input id="repayAmount" type="number" min="1" step="0.01" required />
+            </div>
+            <div class="field">
+              <label for="repayDate">Payment Date</label>
+              <input id="repayDate" type="date" required />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label for="repayMethod">Payment Rail</label>
+              <select id="repayMethod">
+                <option value="DebiCheck">DebiCheck Mandate</option>
+                <option value="PayShap">PayShap</option>
+                <option value="Instant EFT">Instant EFT</option>
+                <option value="Cash">Cash Receipt</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="repayRef">Reference</label>
+              <input id="repayRef" type="text" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="repayPopFile">Attach Proof of Payment (Optional Image/PDF)</label>
+            <div class="file-drop">
+              <input id="repayPopFile" type="file" accept="image/*,.pdf" />
+            </div>
+          </div>
+          <div class="dark-summary">
+            <div class="row" style="color:#34d399;font-weight:700;">
+              <span>Live Payment Allocation Preview</span>
+              <span id="allocNextStatus">Active</span>
+            </div>
+            <div class="row"><span>Applied to Fees (Profit)</span><span id="allocFees" class="tabular">R 0.00</span></div>
+            <div class="row"><span>Applied to Interest (Profit)</span><span id="allocInterest" class="tabular">R 0.00</span></div>
+            <div class="row"><span>Applied to Principal (Pool Recovery)</span><span id="allocPrincipal" class="tabular">R 0.00</span></div>
+            <div class="row divider"><span>New Remaining Balance</span><span id="allocRemaining" class="tabular" style="color:#34d399;">R 0.00</span></div>
+            <div id="allocCompoundNote" style="font-size:11px;color:#fbbf24;"></div>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button type="button" data-close-modal="repaymentModal" class="btn btn-outline">Cancel</button>
+          <button type="submit" class="btn btn-dark">Post Repayment &amp; Issue Receipt</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 6. New Loan Modal (Configurable Frequency + Compound Schedule) -->
+  <div id="loanModal" class="modal-overlay">
+    <div class="modal-box">
+      <div class="modal-head">
+        <div>
+          <h2>Originate NCA Compound Loan</h2>
+          <p>Uses your active lender settings for rate, fees, and repayment frequency</p>
+        </div>
+        <button type="button" data-close-modal="loanModal" class="modal-close">&times;</button>
+      </div>
+      <form id="loanForm">
+        <div class="modal-body">
+          <div class="field">
+            <label for="loanBorrowerSelect">Borrower Profile</label>
+            <select id="loanBorrowerSelect"></select>
+          </div>
+          <div id="newBorrowerInline" class="form-row" style="display:none;">
+            <div class="field">
+              <label for="loanNewName">New Borrower Name</label>
+              <input id="loanNewName" type="text" placeholder="Full name" />
+            </div>
+            <div class="field">
+              <label for="loanNewPhone">WhatsApp Number</label>
+              <input id="loanNewPhone" type="tel" placeholder="+27 82 555 0194" />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label for="loanPrincipal">Principal (ZAR)</label>
+              <input id="loanPrincipal" type="number" min="500" max="50000" step="100" value="4000" required />
+            </div>
+            <div class="field">
+              <label for="loanTerm">Instalments</label>
+              <select id="loanTerm">
+                <option value="1">1 Period</option>
+                <option value="2">2 Periods</option>
+                <option value="3" selected>3 Periods</option>
+                <option value="4">4 Periods</option>
+                <option value="6">6 Periods</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label for="loanNetIncome">Monthly Net Income (ZAR)</label>
+              <input id="loanNetIncome" type="number" min="0" step="100" value="15000" required />
+            </div>
+            <div class="field">
+              <label for="loanExpenses">Monthly Expenses (ZAR)</label>
+              <input id="loanExpenses" type="number" min="0" step="100" value="10200" required />
+            </div>
+          </div>
+          <div class="dark-summary">
+            <div class="row">
+              <span style="color:#34d399;font-weight:700;">NCA Compound Pre-Agreement Preview</span>
+              <span id="loanAffordabilityBadge" class="badge badge-emerald">Affordability Pass</span>
+            </div>
+            <div class="row"><span>Principal Disbursed</span><span id="quotePrincipal" class="tabular">R 0.00</span></div>
+            <div class="row"><span>Initiation Fee (NCA Capped)</span><span id="quoteInitiation" class="tabular">R 0.00</span></div>
+            <div class="row"><span id="quoteRateLabel">Period 1 Interest (5%)</span><span id="quoteM1Interest" class="tabular">R 0.00</span></div>
+            <div class="row"><span>Service Fee Cap</span><span id="quoteService" class="tabular">R 69.00 / mo</span></div>
+            <div class="row divider"><span>Est. Instalment (<span id="quoteFreqLabel">Monthly</span>)</span><span id="quoteInstalment" class="tabular" style="color:#34d399;">R 0.00</span></div>
+            <div id="loanLiquidityWarning" style="display:none;color:#fda4af;font-weight:600;font-size:11.5px;">Insufficient pool liquidity for this principal.</div>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button type="button" data-close-modal="loanModal" class="btn btn-outline">Cancel</button>
+          <button id="submitLoanBtn" type="submit" class="btn btn-primary">Approve &amp; Disburse</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 7. Loan Detail & Schedule Modal -->
+  <div id="loanDetailModal" class="modal-overlay">
+    <div class="modal-box wide">
+      <div class="modal-head">
+        <div>
+          <h2 id="detailModalTitle">Loan Statement &amp; Schedule</h2>
+          <p id="detailModalSubtitle">Instalment schedule and repayment waterfall</p>
+        </div>
+        <button type="button" data-close-modal="loanDetailModal" class="modal-close">&times;</button>
+      </div>
+      <div id="loanDetailBody" class="modal-body"></div>
+      <div class="modal-foot">
+        <button id="downloadStatementBtn" type="button" class="btn btn-outline">Download Statement</button>
+        <button type="button" data-close-modal="loanDetailModal" class="btn btn-dark">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 8. WhatsApp Reminder Modal -->
+  <div id="whatsappModal" class="modal-overlay">
+    <div class="modal-box">
+      <div class="modal-head">
+        <div>
+          <h2>One-Click WhatsApp Payment Reminder</h2>
+          <p>Pre-filled reminder with exact balance, due date, and payment reference</p>
+        </div>
+        <button type="button" data-close-modal="whatsappModal" class="modal-close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="field">
+          <label for="waMessageText">Message Preview</label>
+          <textarea id="waMessageText" rows="7"></textarea>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button id="copyWaBtn" type="button" class="btn btn-outline">Copy Message</button>
+        <a id="openWaLink" href="https://wa.me/" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="text-decoration:none;">Open in WhatsApp</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- 9. Digital Receipt Modal -->
+  <div id="receiptModal" class="modal-overlay">
+    <div class="modal-box">
+      <div class="modal-head">
+        <div>
+          <h2>Digital Repayment Receipt</h2>
+          <p>Verified transaction receipt for debtor records</p>
+        </div>
+        <button type="button" data-close-modal="receiptModal" class="modal-close">&times;</button>
+      </div>
+      <div id="receiptBody" class="modal-body"></div>
+      <div class="modal-foot">
+        <button id="copyReceiptBtn" type="button" class="btn btn-outline">Copy Receipt Text</button>
+        <button type="button" data-close-modal="receiptModal" class="btn btn-primary">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 10. Document / POP Viewer Modal -->
+  <div id="docModal" class="modal-overlay">
+    <div class="modal-box">
+      <div class="modal-head">
+        <div>
+          <h2 id="docModalTitle">Attached Document</h2>
+          <p id="docModalMeta">Proof of Payment / FICA record</p>
+        </div>
+        <button type="button" data-close-modal="docModal" class="modal-close">&times;</button>
+      </div>
+      <div id="docModalBody" class="modal-body"></div>
+      <div class="modal-foot">
+        <button type="button" data-close-modal="docModal" class="btn btn-dark">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 11. Assign Unmatched Deposit Modal -->
+  <div id="assignModal" class="modal-overlay">
+    <div class="modal-box">
+      <div class="modal-head">
+        <div>
+          <h2>Assign Unmatched Bank Deposit</h2>
+          <p>Match an incoming bank deposit to an owner or active loan</p>
+        </div>
+        <button type="button" data-close-modal="assignModal" class="modal-close">&times;</button>
+      </div>
+      <form id="assignForm">
+        <div class="modal-body">
+          <input id="assignDepositId" type="hidden" />
+          <div class="soft-box" id="assignSummaryBox"></div>
+          <div class="field">
+            <label for="assignTargetType">Assign Deposit As</label>
+            <select id="assignTargetType">
+              <option value="loan">Debtor Loan Repayment</option>
+              <option value="owner">Owner Monthly Capital Deposit</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="assignTargetSelect">Select Owner or Active Loan</label>
+            <select id="assignTargetSelect" required></select>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button type="button" data-close-modal="assignModal" class="btn btn-outline">Cancel</button>
+          <button type="submit" class="btn btn-primary">Match &amp; Post to Ledger</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 12. Reverse / Void Ledger Entry Modal -->
+  <div id="reverseModal" class="modal-overlay">
+    <div class="modal-box">
+      <div class="modal-head">
+        <div>
+          <h2>Reverse Ledger Entry (Audit-Safe)</h2>
+          <p>Original record stays immutable; posts an offsetting reversal entry</p>
+        </div>
+        <button type="button" data-close-modal="reverseModal" class="modal-close">&times;</button>
+      </div>
+      <form id="reverseForm">
+        <div class="modal-body">
+          <input id="reverseEntryId" type="hidden" />
+          <input id="reverseEntryType" type="hidden" />
+          <div class="soft-box" id="reverseSummaryBox"></div>
+          <div class="field">
+            <label for="reverseReason">Reason for Reversal (Required for Audit Trail)</label>
+            <input id="reverseReason" type="text" required placeholder="e.g. Typo: entered R5,000 instead of R500" />
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button type="button" data-close-modal="reverseModal" class="btn btn-outline">Cancel</button>
+          <button type="submit" class="btn btn-dark" style="background:var(--rose);">Confirm Reversal</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast">
+    <span style="color:#34d399;font-weight:800;">&#10003;</span>
+    <span id="toastMessage">Saved</span>
+  </div>
+
+  <script>
+    // =========================================================================
+    // KulaLend OS v3 — Client-Worthy Micro-Lending & Capital Pool Platform
+    // =========================================================================
+    const STORAGE_KEY = 'kulalend_os_v3_client_state';
+
+    function getDefaultState() {
+      return {
+        currentView: 'overview',
+        portalRole: 'admin',
+        activeOwnerPortalId: 'OWN-01',
+        activeDebtorPortalId: 'BRW-01',
+        currentCycle: '2026-12',
+        selectedMonth: '2026-12',
+        loanFilter: 'all',
+        loanSearch: '',
+        ledgerFilter: 'all',
+        ledgerSearch: '',
+        settings: {
+          businessName: 'KulaLend Financial',
+          ncrNumber: 'NCRCP-18492',
+          defaultMonthlyRatePct: 5,
+          monthlyServiceFeeCents: 6900,
+          repaymentFrequency: 'Monthly',
+          gracePeriodDays: 3,
+          bankDetails: 'FNB Business · Acc 6289 4410 920 · Ref: Loan ID',
+          supabaseUrl: '',
+          supabaseConnected: false
+        },
+        owners: [
+          { id: 'OWN-01', name: 'Thabo Mokoena', role: 'Managing Partner', monthlyTargetCents: 1000000, joined: '2026-09-01', profitWithdrawnCents: 0, profitReinvestedCents: 0 },
+          { id: 'OWN-02', name: 'Lerato Dlamini', role: 'Co-Owner', monthlyTargetCents: 800000, joined: '2026-09-01', profitWithdrawnCents: 0, profitReinvestedCents: 0 },
+          { id: 'OWN-03', name: 'Sipho Ndlovu', role: 'Capital Partner', monthlyTargetCents: 600000, joined: '2026-10-01', profitWithdrawnCents: 0, profitReinvestedCents: 0 },
+          { id: 'OWN-04', name: 'Nomsa Khumalo', role: 'Capital Partner', monthlyTargetCents: 500000, joined: '2026-10-01', profitWithdrawnCents: 0, profitReinvestedCents: 0 }
+        ],
+        contributions: [
+          { id: 'DEP-1001', ownerId: 'OWN-01', month: '2026-10', date: '2026-10-02', amountCents: 1000000, method: 'Instant EFT', ref: 'CAP-OCT-TM', source: 'Monthly Deposit', popName: 'FNB_POP_OCT_TM.pdf' },
+          { id: 'DEP-1002', ownerId: 'OWN-02', month: '2026-10', date: '2026-10-03', amountCents: 800000, method: 'Instant EFT', ref: 'CAP-OCT-LD', source: 'Monthly Deposit', popName: '' },
+          { id: 'DEP-1003', ownerId: 'OWN-03', month: '2026-10', date: '2026-10-04', amountCents: 600000, method: 'PayShap', ref: 'CAP-OCT-SN', source: 'Monthly Deposit', popName: '' },
+          { id: 'DEP-1004', ownerId: 'OWN-04', month: '2026-10', date: '2026-10-05', amountCents: 500000, method: 'Bank Transfer', ref: 'CAP-OCT-NK', source: 'Monthly Deposit', popName: '' },
+          { id: 'DEP-1005', ownerId: 'OWN-01', month: '2026-11', date: '2026-11-02', amountCents: 1000000, method: 'Instant EFT', ref: 'CAP-NOV-TM', source: 'Monthly Deposit', popName: 'FNB_POP_NOV_TM.pdf' },
+          { id: 'DEP-1006', ownerId: 'OWN-02', month: '2026-11', date: '2026-11-02', amountCents: 800000, method: 'Instant EFT', ref: 'CAP-NOV-LD', source: 'Monthly Deposit', popName: '' },
+          { id: 'DEP-1007', ownerId: 'OWN-03', month: '2026-11', date: '2026-11-04', amountCents: 600000, method: 'PayShap', ref: 'CAP-NOV-SN', source: 'Monthly Deposit', popName: '' },
+          { id: 'DEP-1008', ownerId: 'OWN-04', month: '2026-11', date: '2026-11-06', amountCents: 500000, method: 'PayShap', ref: 'CAP-NOV-NK', source: 'Monthly Deposit', popName: '' },
+          { id: 'DEP-1009', ownerId: 'OWN-01', month: '2026-12', date: '2026-12-02', amountCents: 1000000, method: 'Instant EFT', ref: 'CAP-DEC-TM', source: 'Monthly Deposit', popName: 'FNB_POP_DEC_TM.pdf' },
+          { id: 'DEP-1010', ownerId: 'OWN-02', month: '2026-12', date: '2026-12-03', amountCents: 800000, method: 'PayShap', ref: 'CAP-DEC-LD', source: 'Monthly Deposit', popName: '' }
+        ],
+        payouts: [],
+        reversals: [],
+        unmatchedDeposits: [
+          { id: 'UNM-501', date: '2026-12-16', bank: 'FNB', amountCents: 150000, rawRef: 'Thanks boss', rawText: 'FNB :-) R1,500.00 paid into acc..920 Ref: Thanks boss', status: 'Pending' }
+        ],
+        borrowers: [
+          { id: 'BRW-01', name: 'Mpho Mabena', phone: '+27 82 411 9023', idLast4: '4821', kycStatus: 'Verified', debiCheck: 'Active', creditLimitCents: 1200000, trustScore: 94, kycDocName: 'Mpho_SA_ID_Verified.pdf' },
+          { id: 'BRW-02', name: 'Zanele Gumede', phone: '+27 73 908 4412', idLast4: '7710', kycStatus: 'Verified', debiCheck: 'Active', creditLimitCents: 1500000, trustScore: 91, kycDocName: 'Zanele_FICA_Pack.pdf' },
+          { id: 'BRW-03', name: 'Tshepo Radebe', phone: '+27 84 221 7761', idLast4: '3309', kycStatus: 'Verified', debiCheck: 'Pending', creditLimitCents: 600000, trustScore: 68, kycDocName: 'Tshepo_ID.jpg' },
+          { id: 'BRW-04', name: 'Precious Baloyi', phone: '+27 71 654 3309', idLast4: '9154', kycStatus: 'Verified', debiCheck: 'Active', creditLimitCents: 1000000, trustScore: 98, kycDocName: 'Precious_FICA.pdf' },
+          { id: 'BRW-05', name: 'Mandla Zwane', phone: '+27 81 309 8854', idLast4: '2047', kycStatus: 'Pending', debiCheck: 'Pending', creditLimitCents: 700000, trustScore: 76, kycDocName: '' }
+        ],
+        loans: [
+          {
+            id: 'LN-2026-01', borrowerId: 'BRW-01', disbursedDate: '2026-10-10', nextDueDate: '2026-12-25',
+            termMonths: 3, frequency: 'Monthly', monthlyRatePct: 5, originalPrincipalCents: 800000,
+            principalRemainingCents: 285000, accruedInterestCents: 14250, accruedFeesCents: 6900,
+            totalPrincipalPaidCents: 515000, totalInterestPaidCents: 71000, totalFeesPaidCents: 100300,
+            daysOverdue: 0, status: 'Active',
+            schedule: [
+              { monthNum: 1, dueDate: '2026-10-28', scheduledCents: 343150, paidCents: 343150, status: 'Paid' },
+              { monthNum: 2, dueDate: '2026-11-28', scheduledCents: 343150, paidCents: 343150, status: 'Paid' },
+              { monthNum: 3, dueDate: '2026-12-25', scheduledCents: 306150, paidCents: 0, status: 'Upcoming' }
+            ],
+            repayments: [
+              { id: 'REP-301', date: '2026-10-28', amountCents: 343150, feesCents: 93400, interestCents: 40000, principalCents: 209750, method: 'DebiCheck', ref: 'DC-88101', popName: '' },
+              { id: 'REP-302', date: '2026-11-28', amountCents: 343150, feesCents: 6900, interestCents: 31000, principalCents: 305250, method: 'DebiCheck', ref: 'DC-88412', popName: '' }
+            ],
+            accruals: []
+          },
+          {
+            id: 'LN-2026-02', borrowerId: 'BRW-02', disbursedDate: '2026-10-18', nextDueDate: '2026-12-28',
+            termMonths: 4, frequency: 'Monthly', monthlyRatePct: 5, originalPrincipalCents: 1200000,
+            principalRemainingCents: 625000, accruedInterestCents: 31250, accruedFeesCents: 6900,
+            totalPrincipalPaidCents: 575000, totalInterestPaidCents: 108000, totalFeesPaidCents: 118800,
+            daysOverdue: 0, status: 'Active',
+            schedule: [
+              { monthNum: 1, dueDate: '2026-11-01', scheduledCents: 400900, paidCents: 400900, status: 'Paid' },
+              { monthNum: 2, dueDate: '2026-12-01', scheduledCents: 400900, paidCents: 400900, status: 'Paid' },
+              { monthNum: 3, dueDate: '2026-12-28', scheduledCents: 345000, paidCents: 0, status: 'Upcoming' },
+              { monthNum: 4, dueDate: '2027-01-28', scheduledCents: 318150, paidCents: 0, status: 'Upcoming' }
+            ],
+            repayments: [
+              { id: 'REP-303', date: '2026-11-01', amountCents: 400900, feesCents: 111900, interestCents: 60000, principalCents: 229000, method: 'DebiCheck', ref: 'DC-88205', popName: '' },
+              { id: 'REP-304', date: '2026-12-01', amountCents: 400900, feesCents: 6900, interestCents: 48000, principalCents: 346000, method: 'PayShap', ref: 'PS-11920', popName: 'PayShap_ZG_Dec.png' }
+            ],
+            accruals: []
+          },
+          {
+            id: 'LN-2026-03', borrowerId: 'BRW-03', disbursedDate: '2026-11-05', nextDueDate: '2026-12-05',
+            termMonths: 2, frequency: 'Monthly', monthlyRatePct: 5, originalPrincipalCents: 450000,
+            principalRemainingCents: 248000, accruedInterestCents: 12400, accruedFeesCents: 6900,
+            totalPrincipalPaidCents: 202000, totalInterestPaidCents: 22500, totalFeesPaidCents: 58400,
+            daysOverdue: 12, status: 'Overdue',
+            schedule: [
+              { monthNum: 1, dueDate: '2026-11-26', scheduledCents: 282900, paidCents: 282900, status: 'Paid' },
+              { monthNum: 2, dueDate: '2026-12-05', scheduledCents: 267300, paidCents: 0, status: 'Overdue' }
+            ],
+            repayments: [
+              { id: 'REP-305', date: '2026-11-26', amountCents: 282900, feesCents: 58400, interestCents: 22500, principalCents: 202000, method: 'Instant EFT', ref: 'EFT-4431', popName: '' }
+            ],
+            accruals: []
+          },
+          {
+            id: 'LN-2026-04', borrowerId: 'BRW-04', disbursedDate: '2026-10-12', nextDueDate: '—',
+            termMonths: 2, frequency: 'Monthly', monthlyRatePct: 5, originalPrincipalCents: 500000,
+            principalRemainingCents: 0, accruedInterestCents: 0, accruedFeesCents: 0,
+            totalPrincipalPaidCents: 500000, totalInterestPaidCents: 38000, totalFeesPaidCents: 70300,
+            daysOverdue: 0, status: 'Settled',
+            schedule: [
+              { monthNum: 1, dueDate: '2026-11-02', scheduledCents: 304150, paidCents: 304150, status: 'Paid' },
+              { monthNum: 2, dueDate: '2026-12-02', scheduledCents: 304150, paidCents: 304150, status: 'Paid' }
+            ],
+            repayments: [
+              { id: 'REP-306', date: '2026-11-02', amountCents: 304150, feesCents: 63400, interestCents: 25000, principalCents: 215750, method: 'DebiCheck', ref: 'DC-88240', popName: '' },
+              { id: 'REP-307', date: '2026-12-02', amountCents: 304150, feesCents: 6900, interestCents: 13000, principalCents: 284250, method: 'DebiCheck', ref: 'DC-88591', popName: '' }
+            ],
+            accruals: []
+          },
+          {
+            id: 'LN-2026-05', borrowerId: 'BRW-05', disbursedDate: '2026-12-04', nextDueDate: '2027-01-04',
+            termMonths: 3, frequency: 'Monthly', monthlyRatePct: 5, originalPrincipalCents: 650000,
+            principalRemainingCents: 650000, accruedInterestCents: 32500, accruedFeesCents: 78400,
+            totalPrincipalPaidCents: 0, totalInterestPaidCents: 0, totalFeesPaidCents: 0,
+            daysOverdue: 0, status: 'Active',
+            schedule: [
+              { monthNum: 1, dueDate: '2027-01-04', scheduledCents: 279000, paidCents: 0, status: 'Upcoming' },
+              { monthNum: 2, dueDate: '2027-02-04', scheduledCents: 279000, paidCents: 0, status: 'Upcoming' },
+              { monthNum: 3, dueDate: '2027-03-04', scheduledCents: 279000, paidCents: 0, status: 'Upcoming' }
+            ],
+            repayments: [],
+            accruals: []
+          }
+        ]
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.settings && Array.isArray(parsed.owners) && Array.isArray(parsed.borrowers)) return parsed;
+        }
+      } catch (e) {}
+      return getDefaultState();
+    }
+    function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {} }
+
+    let state = loadState();
+    let currentDetailLoanId = null;
+    let lastReceiptText = '';
+    const attachedPreviews = {}; // in-session data URLs for uploaded POP/FICA images
+
+    function formatZAR(cents) {
+      const val = (Number(cents) || 0) / 100;
+      const sign = val < 0 ? '-' : '';
+      const parts = Math.abs(val).toFixed(2).split('.');
+      parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+      return `${sign}R ${parts[0]}.${parts[1]}`;
+    }
+    function formatMonthLabel(ym) {
+      if (!ym || !ym.includes('-')) return ym || '';
+      const [y, m] = ym.split('-').map(Number);
+      const names = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      return `${names[(m - 1) % 12]} ${y}`;
+    }
+    function nextMonthYM(ym) {
+      const [y, m] = ym.split('-').map(Number);
+      return m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, '0')}`;
+    }
+    function addPeriodToDate(dateStr, step, freq) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const dt = new Date(y, m - 1, Math.min(d, 28));
+      if (freq === 'Weekly') dt.setDate(dt.getDate() + 7 * step);
+      else if (freq === 'Fortnightly') dt.setDate(dt.getDate() + 14 * step);
+      else dt.setMonth(dt.getMonth() + step);
+      return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+    }
+    function escapeHtml(str) {
+      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+    function getBorrower(id) {
+      return state.borrowers.find(b => b.id === id) || { id, name: 'Unknown', phone: '', kycStatus: 'Pending', debiCheck: 'Pending', creditLimitCents: 0, trustScore: 70, kycDocName: '' };
+    }
+    function loanRemainingCents(l) {
+      return Math.max(0, (l.principalRemainingCents || 0) + (l.accruedInterestCents || 0) + (l.accruedFeesCents || 0));
+    }
+    function loanTotalPaidCents(l) {
+      return (l.totalPrincipalPaidCents || 0) + (l.totalInterestPaidCents || 0) + (l.totalFeesPaidCents || 0);
+    }
+    function calcNCAInitiationCents(pCents) {
+      const over1000 = Math.max(0, pCents - 100000);
+      return Math.min(16500 + Math.round(over1000 * 0.10), 105000, Math.round(pCents * 0.15));
+    }
+    function calcWaterfall(loan, payCents) {
+      let rem = Math.max(0, Math.round(payCents));
+      const fees = Math.min(rem, loan.accruedFeesCents); rem -= fees;
+      const interest = Math.min(rem, loan.accruedInterestCents); rem -= interest;
+      const principal = Math.min(rem, loan.principalRemainingCents);
+      const totalApplied = fees + interest + principal;
+      return { fees, interest, principal, totalApplied, newRemaining: loanRemainingCents(loan) - totalApplied };
+    }
+
+    function captureFilePreview(inputEl, key) {
+      if (!inputEl || !inputEl.files || !inputEl.files[0]) return '';
+      const file = inputEl.files[0];
+      if (file.type && file.type.startsWith('image/')) {
+        const reader = new FileReader();
+        reader.onload = ev => { attachedPreviews[key] = ev.target.result; };
+        reader.readAsDataURL(file);
+      }
+      return file.name;
+    }
+
+    function openDocPreview(docName, key, subtitle) {
+      document.getElementById('docModalTitle').textContent = docName || 'Document Attachment';
+      document.getElementById('docModalMeta').textContent = subtitle || 'Stored document reference';
+      const preview = attachedPreviews[key];
+      document.getElementById('docModalBody').innerHTML = preview
+        ? `<img src="${preview}" alt="${escapeHtml(docName)}" style="width:100%;max-height:420px;object-fit:contain;border-radius:10px;border:1px solid var(--border);" />`
+        : `<div class="soft-box" style="text-align:center;padding:24px;">
+            <div style="font-weight:700;font-size:14px;color:var(--text);">${escapeHtml(docName)}</div>
+            <p style="font-size:12px;color:var(--muted);margin-top:6px;">File reference recorded. When connected to Supabase Storage, this opens the signed encrypted PDF/image directly.</p>
+          </div>`;
+      openModal('docModal');
+    }
+
+    // =========================================================================
+    // Ledger & Metrics
+    // =========================================================================
+    function computeLedger() {
+      const entries = [];
+      state.contributions.forEach(c => {
+        const owner = state.owners.find(o => o.id === c.ownerId);
+        const isReinvest = c.source === 'Profit Reinvestment';
+        entries.push({
+          id: c.id, date: c.date, type: isReinvest ? 'Profit Reinvestment' : 'Owner Deposit',
+          party: owner ? owner.name : c.ownerId, method: c.method, ref: c.ref || '—',
+          deltaCents: isReinvest ? 0 : c.amountCents, displayCents: c.amountCents, isCash: !isReinvest,
+          popName: c.popName || '',
+          note: isReinvest ? `Profit reinvested into equity (${formatMonthLabel(c.month)})` : `Monthly capital (${formatMonthLabel(c.month)})`
+        });
+      });
+      (state.payouts || []).forEach(p => {
+        const owner = state.owners.find(o => o.id === p.ownerId);
+        entries.push({
+          id: p.id, date: p.date, type: 'Dividend Payout', party: owner ? owner.name : p.ownerId,
+          method: 'Instant EFT', ref: p.ref, deltaCents: -p.amountCents, displayCents: -p.amountCents, isCash: true, popName: '',
+          note: 'Owner profit share withdrawal'
+        });
+      });
+      state.loans.forEach(l => {
+        const b = getBorrower(l.borrowerId);
+        entries.push({
+          id: `DISB-${l.id}`, date: l.disbursedDate, type: 'Loan Disbursement', party: b.name,
+          method: 'Instant EFT', ref: l.id, deltaCents: -l.originalPrincipalCents, displayCents: -l.originalPrincipalCents, isCash: true, popName: '',
+          note: `${l.termMonths}x ${l.frequency || 'Monthly'} compound NCA loan`
+        });
+        (l.repayments || []).forEach(r => {
+          entries.push({
+            id: r.id, date: r.date, type: 'Debtor Repayment', party: b.name, method: r.method, ref: r.ref || l.id,
+            deltaCents: r.amountCents, displayCents: r.amountCents, isCash: true, popName: r.popName || '',
+            note: `Prin ${formatZAR(r.principalCents)} · Int ${formatZAR(r.interestCents)} · Fee ${formatZAR(r.feesCents)}`
+          });
+        });
+        (l.accruals || []).forEach(a => {
+          entries.push({
+            id: a.id, date: a.date, type: 'Compound Accrual', party: b.name, method: 'Auto Engine', ref: l.id,
+            deltaCents: 0, displayCents: a.interestCents + a.feeCents, isCash: false, popName: '',
+            note: `${l.monthlyRatePct}% compound on unpaid bal (${formatZAR(a.interestCents)} int + ${formatZAR(a.feeCents)} fee)${a.inDuplumCapped ? ' [In Duplum]' : ''}`
+          });
+        });
+      });
+      const reversedSet = new Set((state.reversals || []).map(rv => rv.targetId));
+      entries.forEach(e => { if (reversedSet.has(e.id)) e.isReversed = true; });
+      (state.reversals || []).forEach(rv => {
+        entries.push({
+          id: rv.id, date: rv.date, type: 'Reversal', party: rv.party,
+          method: 'Audit Reversal', ref: rv.targetId,
+          deltaCents: rv.deltaCents, displayCents: rv.deltaCents, isCash: true, popName: '',
+          note: `Reversed ${rv.targetId}: ${rv.reason}`
+        });
+      });
+      entries.sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
+      let running = 0;
+      return entries.map(e => { if (e.isCash) running += e.deltaCents; return { ...e, runningBalanceCents: running }; });
+    }
+
+    function computeMetrics() {
+      const cashDep = state.contributions.filter(c => c.source !== 'Profit Reinvestment').reduce((s, c) => s + c.amountCents, 0);
+      const totalEquityCapitalCents = state.contributions.reduce((s, c) => s + c.amountCents, 0);
+      const totalDisb = state.loans.reduce((s, l) => s + l.originalPrincipalCents, 0);
+      const totalRepaid = state.loans.reduce((s, l) => s + loanTotalPaidCents(l), 0);
+      const totalPayouts = (state.payouts || []).reduce((s, p) => s + p.amountCents, 0);
+      const reversalCashDelta = (state.reversals || []).reduce((s, rv) => s + rv.deltaCents, 0);
+      const availableLiquidityCents = cashDep - totalDisb + totalRepaid - totalPayouts + reversalCashDelta;
+
+      const realizedProfitCents = state.loans.reduce((s, l) => s + (l.totalInterestPaidCents || 0) + (l.totalFeesPaidCents || 0), 0);
+      const activeLoans = state.loans.filter(l => l.status !== 'Settled');
+      const activeLoanBookCents = activeLoans.reduce((s, l) => s + loanRemainingCents(l), 0);
+      const overdueCount = state.loans.filter(l => l.status === 'Overdue').length;
+
+      const curMonth = state.selectedMonth || state.currentCycle;
+      const depositsThisMonthCents = state.contributions.filter(c => c.month === curMonth).reduce((s, c) => s + c.amountCents, 0);
+
+      const ownerTotals = state.owners.map(o => {
+        const contributedCents = state.contributions.filter(c => c.ownerId === o.id).reduce((s, c) => s + c.amountCents, 0);
+        const monthPaidCents = state.contributions.filter(c => c.ownerId === o.id && c.month === curMonth).reduce((s, c) => s + c.amountCents, 0);
+        const sharePct = totalEquityCapitalCents > 0 ? (contributedCents / totalEquityCapitalCents) * 100 : 0;
+        const grossProfitShareCents = Math.round(realizedProfitCents * (sharePct / 100));
+        const availableProfitCents = Math.max(0, grossProfitShareCents - (o.profitWithdrawnCents || 0) - (o.profitReinvestedCents || 0));
+        return { ...o, contributedCents, monthPaidCents, sharePct, grossProfitShareCents, availableProfitCents, metMonthTarget: monthPaidCents >= o.monthlyTargetCents };
+      });
+
+      const deployed = Math.max(0, totalEquityCapitalCents - availableLiquidityCents);
+      const utilizationPct = totalEquityCapitalCents > 0 ? Math.min(100, Math.round((deployed / totalEquityCapitalCents) * 100)) : 0;
+      return { totalEquityCapitalCents, availableLiquidityCents, realizedProfitCents, activeLoanBookCents, activeLoansCount: activeLoans.length, overdueCount, depositsThisMonthCents, ownerTotals, utilizationPct };
+    }
+
+    // =========================================================================
+    // Charts
+    // =========================================================================
+    function buildCashFlowSvg() {
+      const monthSet = new Set(['2026-10', '2026-11', '2026-12', state.currentCycle]);
+      state.contributions.forEach(c => monthSet.add(c.month));
+      state.loans.forEach(l => {
+        monthSet.add(l.disbursedDate.slice(0, 7));
+        (l.repayments || []).forEach(r => monthSet.add(r.date.slice(0, 7)));
+      });
+      const months = Array.from(monthSet).sort().slice(-5);
+      const data = months.map(m => ({
+        label: formatMonthLabel(m),
+        dep: state.contributions.filter(c => c.month === m && c.source !== 'Profit Reinvestment').reduce((s, c) => s + c.amountCents, 0) / 100,
+        disb: state.loans.filter(l => l.disbursedDate.startsWith(m)).reduce((s, l) => s + l.originalPrincipalCents, 0) / 100,
+        rep: state.loans.reduce((s, l) => s + (l.repayments || []).filter(r => r.date.startsWith(m)).reduce((rs, r) => rs + r.amountCents, 0), 0) / 100
+      }));
+      const ceilMax = Math.ceil(Math.max(5000, ...data.flatMap(d => [d.dep, d.disb, d.rep])) / 5000) * 5000;
+      const W = 620, H = 228, padL = 62, padR = 16, padT = 16, padB = 34;
+      const chartW = W - padL - padR, chartH = H - padT - padB;
+      const groupW = chartW / months.length;
+      const barW = Math.min(26, (groupW - 22) / 3);
+      let grid = '', bars = '';
+      for (let i = 0; i <= 4; i++) {
+        const val = (ceilMax / 4) * i;
+        const y = padT + chartH - (chartH * i) / 4;
+        grid += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#f1f5f9" stroke-width="1"/>`;
+        grid += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" font-size="10.5" fill="#64748b">R ${(val / 1000).toFixed(0)}k</text>`;
+      }
+      data.forEach((d, idx) => {
+        const cx = padL + idx * groupW + groupW / 2;
+        [{ v: d.dep, color: '#10b981', dx: -barW * 1.5 - 3 }, { v: d.disb, color: '#6366f1', dx: -barW * 0.5 }, { v: d.rep, color: '#0ea5e9', dx: barW * 0.5 + 3 }].forEach(it => {
+          const h = Math.max(2, (it.v / ceilMax) * chartH);
+          bars += `<rect x="${cx + it.dx}" y="${padT + chartH - h}" width="${barW}" height="${h}" rx="4" fill="${it.color}"><title>${d.label}: R ${it.v.toLocaleString()}</title></rect>`;
+        });
+        bars += `<text x="${cx}" y="${H - 10}" text-anchor="middle" font-size="11" font-weight="600" fill="#475569">${d.label}</text>`;
+      });
+      return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:228px;display:block;">${grid}${bars}</svg>
+        <div class="chart-legend"><span><span class="legend-dot" style="background:#10b981;"></span>Owner Deposits</span><span><span class="legend-dot" style="background:#6366f1;"></span>Loans Disbursed</span><span><span class="legend-dot" style="background:#0ea5e9;"></span>Debtor Repayments</span></div>`;
+    }
+
+    function buildOwnerDonutSvg(ownerTotals) {
+      const palette = ['#10b981', '#0f172a', '#0ea5e9', '#6366f1', '#f59e0b', '#ec4899'];
+      const r = 68, cx = 95, cy = 95, C = 2 * Math.PI * r;
+      let offset = 0;
+      const segs = ownerTotals.map((o, i) => {
+        const len = (o.sharePct / 100) * C;
+        const seg = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${palette[i % palette.length]}" stroke-width="26" stroke-dasharray="${Math.max(0, len - 2)} ${C}" stroke-dashoffset="${-offset}" transform="rotate(-90 ${cx} ${cy})"/>`;
+        offset += len;
+        return seg;
+      }).join('');
+      return `<div style="display:flex;justify-content:center;"><svg viewBox="0 0 190 190" style="width:182px;height:182px;"><circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#f1f5f9" stroke-width="26"/>${segs}<text x="${cx}" y="${cy - 4}" text-anchor="middle" font-size="11" fill="#64748b" font-weight="600">POOL EQUITY</text><text x="${cx}" y="${cy + 14}" text-anchor="middle" font-size="14" fill="#0f172a" font-weight="800">${ownerTotals.length} Owners</text></svg></div>
+        <div style="margin-top:10px;border-top:1px solid #f1f5f9;padding-top:9px;display:flex;flex-direction:column;gap:5px;">
+          ${ownerTotals.map((o, i) => `<div style="display:flex;align-items:center;justify-content:space-between;font-size:12px;"><span style="display:flex;align-items:center;gap:6px;color:#334155;font-weight:500;"><span class="legend-dot" style="background:${palette[i % palette.length]};margin:0;"></span>${escapeHtml(o.name)}</span><strong class="tabular">${o.sharePct.toFixed(1)}%</strong></div>`).join('')}
+        </div>`;
+    }
+
+    function statusBadge(s) {
+      if (['Active', 'Verified', 'Paid'].includes(s)) return `<span class="badge badge-emerald">${s}</span>`;
+      if (s === 'Settled') return `<span class="badge badge-slate">Settled</span>`;
+      if (s === 'Overdue') return `<span class="badge badge-rose">Overdue</span>`;
+      if (s === 'Partial') return `<span class="badge badge-sky">Partial</span>`;
+      return `<span class="badge badge-amber">${s}</span>`;
+    }
+    function agingBadge(days) {
+      if (!days || days <= 0) return `<span class="badge badge-emerald">Current</span>`;
+      return `<span class="badge badge-rose">${days}d Overdue</span>`;
+    }
+
+    // =========================================================================
+    // Views
+    // =========================================================================
+    function renderOverview(m) {
+      const recent = computeLedger().slice().reverse().slice(0, 6);
+      return `
+        <section class="grid-4">
+          <div class="card card-pad"><div class="kpi-top"><span class="kpi-label">Total Capital Pool</span><span class="kpi-icon" style="background:var(--emerald-bg);color:var(--emerald);">R</span></div><div class="kpi-val tabular">${formatZAR(m.totalEquityCapitalCents)}</div><div class="kpi-foot" style="color:var(--emerald);font-weight:600;">+${formatZAR(m.depositsThisMonthCents)} in ${formatMonthLabel(state.selectedMonth)}</div></div>
+          <div class="card card-pad"><div class="kpi-top"><span class="kpi-label">Available Liquidity</span><span class="kpi-icon" style="background:var(--sky-bg);color:var(--sky);">&#10003;</span></div><div class="kpi-val tabular">${formatZAR(m.availableLiquidityCents)}</div><div class="kpi-foot">Ready for disbursements or dividends</div></div>
+          <div class="card card-pad"><div class="kpi-top"><span class="kpi-label">Active Loan Book</span><span class="kpi-icon" style="background:var(--indigo-bg);color:var(--indigo);">%</span></div><div class="kpi-val tabular">${formatZAR(m.activeLoanBookCents)}</div><div class="kpi-foot">${m.activeLoansCount} active · ${m.overdueCount > 0 ? `<strong style="color:var(--rose);">${m.overdueCount} overdue</strong>` : 'All current'}</div></div>
+          <div class="card card-pad"><div class="kpi-top"><span class="kpi-label">Realized Pool Profit</span><span class="kpi-icon" style="background:var(--amber-bg);color:var(--amber);">&#9733;</span></div><div class="kpi-val tabular" style="color:var(--emerald);">${formatZAR(m.realizedProfitCents)}</div><div class="kpi-foot">${state.settings.defaultMonthlyRatePct}% compound · ${state.settings.gracePeriodDays}d grace</div></div>
+        </section>
+
+        <section class="grid-2-1">
+          <div class="card card-pad">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+              <div><h2 class="card-title">Monthly Cash Flow</h2><p class="card-sub">Owner deposits vs. loans disbursed vs. debtor repayments</p></div>
+              <span class="badge badge-slate">Cycle: ${formatMonthLabel(state.currentCycle)}</span>
+            </div>
+            ${buildCashFlowSvg()}
+          </div>
+          <div class="card card-pad"><h2 class="card-title">Owner Pool Equity</h2><p class="card-sub" style="margin-bottom:10px;">Capital share determines profit split</p>${buildOwnerDonutSvg(m.ownerTotals)}</div>
+        </section>
+
+        <section class="grid-1-2">
+          <div class="card card-pad">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:11px;">
+              <div><h2 class="card-title">${formatMonthLabel(state.selectedMonth)} Owner Deposits</h2><p class="card-sub">Monthly capital check-in</p></div>
+              <button type="button" data-goto="owners" class="btn btn-outline btn-sm">Manage</button>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:9px;">
+              ${m.ownerTotals.map(o => `
+                <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:11px;border:1px solid ${o.metMonthTarget ? 'var(--emerald-border)' : 'var(--border)'};background:${o.metMonthTarget ? 'var(--emerald-bg)' : '#f8fafc'};">
+                  <div><div style="font-size:13px;font-weight:700;">${escapeHtml(o.name)}</div><div style="font-size:11.5px;color:var(--muted);" class="tabular">${formatZAR(o.monthPaidCents)} / ${formatZAR(o.monthlyTargetCents)}</div></div>
+                  ${o.metMonthTarget ? `<span class="badge badge-emerald">Paid</span>` : `<button type="button" data-quick-deposit="${o.id}" class="btn btn-primary btn-sm">Put Money</button>`}
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="card card-pad">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+              <div><h2 class="card-title">Recent Pool Activity</h2><p class="card-sub">Deposits, disbursements, repayments &amp; accruals</p></div>
+              <button type="button" data-goto="ledger" class="btn btn-outline btn-sm">Full Ledger</button>
+            </div>
+            <div>
+              ${recent.map(item => `
+                <div class="activity-item">
+                  <div class="act-left">
+                    <div class="act-icon" style="background:${item.type.includes('Deposit') || item.type.includes('Reinvestment') ? 'var(--emerald-bg)' : item.type === 'Debtor Repayment' ? 'var(--sky-bg)' : item.type === 'Compound Accrual' ? 'var(--amber-bg)' : 'var(--rose-bg)'};color:${item.type.includes('Deposit') || item.type.includes('Reinvestment') ? 'var(--emerald)' : item.type === 'Debtor Repayment' ? 'var(--sky)' : item.type === 'Compound Accrual' ? 'var(--amber)' : 'var(--rose)'};">${item.deltaCents > 0 ? '+' : item.deltaCents < 0 ? '-' : '%'}</div>
+                    <div>
+                      <div class="act-title">${escapeHtml(item.party)} <span style="font-weight:400;color:var(--muted);">· ${escapeHtml(item.type)}</span></div>
+                      <div class="act-sub">${item.date} · ${escapeHtml(item.note)}</div>
+                    </div>
+                  </div>
+                  <div class="text-right">
+                    <div class="tabular" style="font-weight:700;font-size:13px;color:${item.displayCents >= 0 ? (item.isCash ? 'var(--emerald)' : 'var(--amber)') : 'var(--rose)'};">${item.displayCents >= 0 ? '+' : ''}${formatZAR(item.displayCents)}</div>
+                    <div class="tabular" style="font-size:11px;color:var(--muted);">Cash: ${formatZAR(item.runningBalanceCents)}</div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    function renderOwners(m) {
+      const targetTotal = state.owners.reduce((s, o) => s + o.monthlyTargetCents, 0);
+      const pct = targetTotal > 0 ? Math.min(100, Math.round((m.depositsThisMonthCents / targetTotal) * 100)) : 0;
+      const recentDeposits = state.contributions.slice().reverse();
+      return `
+        <section class="card card-pad" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;">
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:20px;">
+            <div class="field" style="margin:0;"><label for="ownerMonthPicker">Contribution Cycle</label><input id="ownerMonthPicker" type="month" value="${state.selectedMonth}" style="width:auto;padding:6px 10px;" /></div>
+            <div><div class="kpi-label">Month Collected</div><div class="tabular" style="font-size:18px;font-weight:800;margin-top:2px;">${formatZAR(m.depositsThisMonthCents)} <span style="font-size:12px;color:var(--muted);font-weight:500;">/ ${formatZAR(targetTotal)} (${pct}%)</span></div></div>
+            <div><div class="kpi-label">Realized Pool Profit</div><div class="tabular" style="font-size:18px;font-weight:800;color:var(--emerald);margin-top:2px;">${formatZAR(m.realizedProfitCents)}</div></div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button id="openAddOwnerBtn" type="button" class="btn btn-outline">+ Add Owner</button>
+            <button id="ownersDepositBtn" type="button" class="btn btn-primary">+ Log Monthly Deposit</button>
+          </div>
+        </section>
+
+        <section class="grid-4">
+          ${m.ownerTotals.map(o => {
+            const mpct = o.monthlyTargetCents > 0 ? Math.min(100, Math.round((o.monthPaidCents / o.monthlyTargetCents) * 100)) : 100;
+            return `
+              <div class="card card-pad" style="display:flex;flex-direction:column;justify-content:space-between;gap:13px;">
+                <div>
+                  <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+                    <div><div style="font-weight:700;font-size:15px;">${escapeHtml(o.name)}</div><div style="font-size:12px;color:var(--muted);">${escapeHtml(o.role)}</div></div>
+                    <span class="badge badge-slate tabular">${o.sharePct.toFixed(1)}%</span>
+                  </div>
+                  <div style="margin-top:12px;">
+                    <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;"><span style="color:var(--muted);">${formatMonthLabel(state.selectedMonth)}</span><strong class="tabular" style="color:${o.metMonthTarget ? 'var(--emerald)' : 'var(--amber)'};">${mpct}%</strong></div>
+                    <div class="prog-bg"><div class="prog-fill" style="width:${mpct}%;background:${o.metMonthTarget ? '#10b981' : '#f59e0b'};"></div></div>
+                    <div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);margin-top:4px;" class="tabular"><span>${formatZAR(o.monthPaidCents)}</span><span>Target ${formatZAR(o.monthlyTargetCents)}</span></div>
+                  </div>
+                  <div class="soft-box" style="margin-top:10px;padding:9px 11px;">
+                    <div style="display:flex;justify-content:space-between;font-size:11.5px;margin-bottom:3px;"><span style="color:var(--muted);">Lifetime Capital</span><strong class="tabular">${formatZAR(o.contributedCents)}</strong></div>
+                    <div style="display:flex;justify-content:space-between;font-size:11.5px;"><span style="color:var(--muted);">Available Profit Share</span><strong class="tabular" style="color:var(--emerald);">${formatZAR(o.availableProfitCents)}</strong></div>
+                  </div>
+                </div>
+                <div style="display:flex;gap:6px;">
+                  <button type="button" data-quick-deposit="${o.id}" class="btn btn-soft-emerald btn-sm" style="flex:1;">+ Put Money</button>
+                  <button type="button" data-profit-owner="${o.id}" class="btn btn-outline btn-sm" style="flex:1;">Payout / Reinvest</button>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </section>
+
+        <section class="card">
+          <div class="card-header"><div><h2 class="card-title">Monthly Capital &amp; POP History</h2><p class="card-sub">Verified owner deposits, POP slips, and profit reinvestments</p></div><span class="badge badge-slate">${recentDeposits.length} entries</span></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Date</th><th>Owner</th><th>Cycle</th><th>Source &amp; POP</th><th class="text-right">Amount</th></tr></thead>
+              <tbody>
+                ${recentDeposits.map(c => {
+                  const own = state.owners.find(o => o.id === c.ownerId);
+                  return `<tr>
+                    <td class="tabular">${c.date}</td>
+                    <td style="font-weight:600;">${escapeHtml(own ? own.name : c.ownerId)}</td>
+                    <td>${formatMonthLabel(c.month)}</td>
+                    <td>${escapeHtml(c.source || 'Monthly Deposit')} · ${escapeHtml(c.method)} ${c.popName ? `<button type="button" data-view-doc="${escapeHtml(c.popName)}" data-doc-key="${c.id}" class="btn btn-soft-sky btn-sm" style="margin-left:6px;">View POP</button>` : ''}</td>
+                    <td class="text-right tabular" style="font-weight:700;color:var(--emerald);">+${formatZAR(c.amountCents)}</td>
+                  </tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      `;
+    }
+
+    function renderBorrowers() {
+      return `
+        <section class="card card-pad" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
+          <div><h2 class="card-title">Decoupled Borrower Directory</h2><p class="card-sub">Track repeat-lending history, FICA documents, trust scores, and credit limits</p></div>
+          <button id="openAddBorrowerBtn" type="button" class="btn btn-primary">+ Register Borrower</button>
+        </section>
+        <section class="grid-3">
+          ${state.borrowers.map(b => {
+            const bLoans = state.loans.filter(l => l.borrowerId === b.id);
+            const activeBal = bLoans.filter(l => l.status !== 'Settled').reduce((s, l) => s + loanRemainingCents(l), 0);
+            const settledCount = bLoans.filter(l => l.status === 'Settled').length;
+            return `
+              <div class="card card-pad" style="display:flex;flex-direction:column;justify-content:space-between;gap:13px;">
+                <div>
+                  <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+                    <div><div style="font-weight:700;font-size:15px;">${escapeHtml(b.name)}</div><div style="font-size:12px;color:var(--muted);">${escapeHtml(b.phone)} · ID ****${escapeHtml(b.idLast4)}</div></div>
+                    <span class="badge ${b.trustScore >= 85 ? 'badge-emerald' : b.trustScore >= 70 ? 'badge-sky' : 'badge-amber'}">Score ${b.trustScore}</span>
+                  </div>
+                  <div style="display:flex;gap:6px;margin-top:9px;flex-wrap:wrap;align-items:center;">
+                    ${statusBadge(b.kycStatus)}
+                    <span class="badge ${b.debiCheck === 'Active' ? 'badge-sky' : 'badge-slate'}">DebiCheck: ${b.debiCheck}</span>
+                    ${b.kycDocName ? `<button type="button" data-view-doc="${escapeHtml(b.kycDocName)}" data-doc-key="${b.id}" class="btn btn-outline btn-sm">FICA Doc</button>` : ''}
+                  </div>
+                  <div class="soft-box" style="margin-top:11px;display:flex;flex-direction:column;gap:4px;">
+                    <div style="display:flex;justify-content:space-between;"><span style="color:var(--muted);">Credit Limit</span><strong class="tabular">${formatZAR(b.creditLimitCents)}</strong></div>
+                    <div style="display:flex;justify-content:space-between;"><span style="color:var(--muted);">Current Balance</span><strong class="tabular">${formatZAR(activeBal)}</strong></div>
+                    <div style="display:flex;justify-content:space-between;"><span style="color:var(--muted);">Loan History</span><span>${bLoans.length} total (${settledCount} settled)</span></div>
+                  </div>
+                </div>
+                <button type="button" data-issue-borrower="${b.id}" class="btn btn-dark btn-sm" style="width:100%;">Issue Repeat Loan</button>
+              </div>
+            `;
+          }).join('')}
+        </section>
+      `;
+    }
+
+    function renderLoans() {
+      const q = (state.loanSearch || '').toLowerCase().trim();
+      const filtered = state.loans.filter(l => {
+        const b = getBorrower(l.borrowerId);
+        return (state.loanFilter === 'all' || l.status.toLowerCase() === state.loanFilter) &&
+               (!q || b.name.toLowerCase().includes(q) || l.id.toLowerCase().includes(q) || b.phone.toLowerCase().includes(q));
+      });
+      return `
+        <section class="card">
+          <div class="filter-bar">
+            <div class="pill-group">${['all', 'active', 'overdue', 'settled'].map(f => `<button type="button" data-loan-filter="${f}" class="pill-btn ${state.loanFilter === f ? 'active' : ''}" style="text-transform:capitalize;">${f}</button>`).join('')}</div>
+            <div class="search-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><input id="loanSearchInput" type="text" value="${escapeHtml(state.loanSearch)}" placeholder="Search borrower or loan ID..." /></div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Borrower &amp; Loan</th><th>Unpaid Breakdown (Compound)</th><th class="text-right">Remaining</th><th>Aging &amp; Status</th><th class="text-right">Actions</th></tr></thead>
+              <tbody>
+                ${filtered.length === 0 ? `<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:32px;">No matching loans found.</td></tr>` : filtered.map(l => {
+                  const b = getBorrower(l.borrowerId);
+                  return `<tr>
+                    <td><div style="font-weight:700;">${escapeHtml(b.name)}</div><div style="font-size:11.5px;color:var(--muted);">${escapeHtml(l.id)} · ${l.termMonths}x ${l.frequency || 'Monthly'} · Due ${escapeHtml(l.nextDueDate)}</div></td>
+                    <td style="font-size:12px;" class="tabular"><div>Prin: <strong>${formatZAR(l.principalRemainingCents)}</strong></div><div style="color:var(--muted);">Int: ${formatZAR(l.accruedInterestCents)} · Fee: ${formatZAR(l.accruedFeesCents)}</div></td>
+                    <td class="text-right tabular"><div style="font-weight:800;font-size:14px;">${formatZAR(loanRemainingCents(l))}</div><div style="font-size:11px;color:var(--emerald);">Paid: ${formatZAR(loanTotalPaidCents(l))}</div></td>
+                    <td><div style="display:flex;flex-direction:column;gap:4px;align-items:flex-start;">${statusBadge(l.status)}${l.status !== 'Settled' ? agingBadge(l.daysOverdue) : ''}</div></td>
+                    <td class="text-right"><div style="display:inline-flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
+                      <button type="button" data-view-loan="${l.id}" class="btn btn-outline btn-sm">Schedule</button>
+                      ${l.status !== 'Settled' ? `<button type="button" data-wa-loan="${l.id}" class="btn btn-soft-emerald btn-sm">WhatsApp</button><button type="button" data-pay-loan="${l.id}" class="btn btn-dark btn-sm">Pay Back</button>` : ''}
+                    </div></td>
+                  </tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      `;
+    }
+
+    function renderLedger() {
+      const all = computeLedger().slice().reverse();
+      const q = (state.ledgerSearch || '').toLowerCase().trim();
+      const filtered = all.filter(e => (state.ledgerFilter === 'all' || e.type === state.ledgerFilter) && (!q || e.party.toLowerCase().includes(q) || e.note.toLowerCase().includes(q) || e.ref.toLowerCase().includes(q)));
+      return `
+        <section class="card">
+          <div class="filter-bar">
+            <div class="pill-group">${['all', 'Owner Deposit', 'Debtor Repayment', 'Loan Disbursement', 'Compound Accrual', 'Dividend Payout'].map(t => `<button type="button" data-ledger-filter="${t}" class="pill-btn ${state.ledgerFilter === t ? 'active' : ''}">${t === 'all' ? 'All Entries' : t}</button>`).join('')}</div>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              <div class="search-box" style="min-width:190px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><input id="ledgerSearchInput" type="text" value="${escapeHtml(state.ledgerSearch)}" placeholder="Search ledger..." /></div>
+              <button id="exportLedgerCsvBtn" type="button" class="btn btn-outline btn-sm">Export CSV</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Date / ID</th><th>Type</th><th>Party &amp; Allocation</th><th class="text-right">Entry Amount</th><th class="text-right">Running Pool Cash</th></tr></thead>
+              <tbody>
+                ${filtered.map(e => `<tr>
+                  <td class="tabular"><div style="font-weight:600;">${e.date}</div><div class="mono" style="font-size:11px;color:var(--muted);">${escapeHtml(e.id)}</div></td>
+                  <td><span class="badge ${e.type.includes('Deposit') || e.type.includes('Reinvestment') ? 'badge-emerald' : e.type === 'Debtor Repayment' ? 'badge-sky' : e.type === 'Compound Accrual' ? 'badge-amber' : 'badge-rose'}">${escapeHtml(e.type)}</span></td>
+                  <td><div style="font-weight:600;">${escapeHtml(e.party)} ${e.popName ? `<button type="button" data-view-doc="${escapeHtml(e.popName)}" data-doc-key="${e.id}" class="btn btn-soft-sky btn-sm" style="margin-left:6px;padding:2px 7px;font-size:10.5px;">POP</button>` : ''}</div><div style="font-size:11.5px;color:var(--muted);">${escapeHtml(e.note)}</div></td>
+                  <td class="text-right tabular" style="font-weight:700;color:${e.displayCents >= 0 ? (e.isCash ? 'var(--emerald)' : 'var(--amber)') : 'var(--rose)'};">${e.displayCents >= 0 ? '+' : ''}${formatZAR(e.displayCents)}</td>
+                  <td class="text-right tabular" style="font-weight:700;">
+                    <div>${formatZAR(e.runningBalanceCents)}</div>
+                    ${(e.isCash && e.type !== 'Reversal' && e.type !== 'Loan Disbursement' && !e.isReversed)
+                      ? `<button type="button" data-reverse-id="${escapeHtml(e.id)}" data-reverse-type="${escapeHtml(e.type)}" data-reverse-party="${escapeHtml(e.party)}" data-reverse-cents="${e.deltaCents}" class="btn btn-outline btn-sm" style="margin-top:4px;padding:2px 7px;font-size:10.5px;color:var(--rose);border-color:#fecdd3;">Reverse</button>`
+                      : (e.isReversed ? `<span class="badge badge-slate" style="margin-top:4px;">Reversed</span>` : '')
+                    }
+                  </td>
+                </tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      `;
+    }
+
+    function renderUnmatched() {
+      const pending = (state.unmatchedDeposits || []).filter(u => u.status === 'Pending');
+      const matched = (state.unmatchedDeposits || []).filter(u => u.status !== 'Pending');
+      return `
+        <section class="grid-2">
+          <div class="card card-pad">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+              <h2 class="card-title">Free Bank-Alert Auto-Deposit Simulator</h2>
+              <span class="badge badge-emerald">FNB · Capitec · Nedbank · StdBank</span>
+            </div>
+            <p class="card-sub" style="margin-bottom:12px;">Paste a South African bank deposit alert email or click a preset below. Matching references (<span class="mono">OWN-03</span> or <span class="mono">LN-2026-01</span>) post automatically; unknown references route to the Unmatched Queue.</p>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+              <button type="button" data-sim-bank="owner" class="btn btn-soft-emerald btn-sm">Sim: Owner EFT (OWN-03)</button>
+              <button type="button" data-sim-bank="loan" class="btn btn-soft-sky btn-sm">Sim: Debtor Pay (LN-2026-01)</button>
+              <button type="button" data-sim-bank="typo" class="btn btn-amber btn-sm">Sim: Missing Ref (Typo)</button>
+            </div>
+            <form id="bankAlertForm" style="display:flex;flex-direction:column;gap:10px;">
+              <div class="field">
+                <label for="bankAlertInput">Incoming Bank Email / SMS Text</label>
+                <textarea id="bankAlertInput" rows="3" placeholder="e.g. FNB :-) R6,000.00 paid into acc..920 Ref: OWN-03"></textarea>
+              </div>
+              <div style="display:flex;justify-content:flex-end;">
+                <button type="submit" class="btn btn-primary">Parse &amp; Process Bank Alert</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="card card-pad">
+            <h2 class="card-title">How Zero-Touch Deposits Work (R0 Gateway Cost)</h2>
+            <p class="card-sub" style="margin-bottom:12px;">Included in your downloadable Production Kit (<span class="mono">gmail-bank-parser.gs</span> + <span class="mono">supabase-webhook.ts</span>)</p>
+            <div class="soft-box" style="display:flex;flex-direction:column;gap:8px;font-size:12.5px;">
+              <div><strong>1. Bank Sends Alert:</strong> Your bank emails you automatically when an EFT or PayShap lands.</div>
+              <div><strong>2. Gmail Script Parses It:</strong> The free Apps Script extracts the ZAR amount and reference every minute and POSTs to your Supabase Edge Function.</div>
+              <div><strong>3. Auto-Match or Suspense:</strong> Valid <span class="mono">OWN-*</span> or <span class="mono">LN-*</span> references update the ledger automatically; mistyped references land in the queue below for 1-click assignment.</div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Unmatched Deposits Inbox (${pending.length} Pending)</h2>
+              <p class="card-sub">Deposits with missing or unrecognized references waiting for 1-click admin matching</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Date &amp; Bank</th><th>Raw Reference / Alert</th><th class="text-right">Amount</th><th>Status</th><th class="text-right">Action</th></tr></thead>
+              <tbody>
+                ${pending.length === 0 ? `<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:28px;">No unmatched deposits waiting. All incoming funds are reconciled.</td></tr>` : pending.map(u => `
+                  <tr>
+                    <td class="tabular"><div style="font-weight:700;">${u.date}</div><div style="font-size:11.5px;color:var(--muted);">${escapeHtml(u.bank)}</div></td>
+                    <td><div class="mono" style="font-weight:600;font-size:12.5px;">Ref: ${escapeHtml(u.rawRef || 'None')}</div><div style="font-size:11.5px;color:var(--muted);">${escapeHtml(u.rawText)}</div></td>
+                    <td class="text-right tabular" style="font-weight:800;color:var(--emerald);">+${formatZAR(u.amountCents)}</td>
+                    <td><span class="badge badge-amber">Unmatched</span></td>
+                    <td class="text-right"><button type="button" data-assign-unmatched="${u.id}" class="btn btn-dark btn-sm">Assign Now</button></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      `;
+    }
+
+    function renderCompliance() {
+      const kycCount = state.borrowers.filter(b => b.kycStatus === 'Verified').length;
+      const dcCount = state.borrowers.filter(b => b.debiCheck === 'Active').length;
+      const pending = state.borrowers.filter(b => b.kycStatus !== 'Verified' || b.debiCheck !== 'Active');
+      return `
+        <section class="grid-3">
+          <div class="card card-pad"><div class="kpi-label">NCA Rate &amp; In Duplum Cap</div><div class="kpi-val" style="color:var(--emerald);font-size:20px;">100% Enforced</div><div class="kpi-foot">${state.settings.defaultMonthlyRatePct}%/mo compound cap + in duplum limit active (${escapeHtml(state.settings.ncrNumber)}).</div></div>
+          <div class="card card-pad"><div class="kpi-label">FICA / KYC Verified</div><div class="kpi-val tabular" style="font-size:20px;">${kycCount} / ${state.borrowers.length} Borrowers</div><div class="kpi-foot">ID documents, proof of residence &amp; POPIA consent tracked.</div></div>
+          <div class="card card-pad"><div class="kpi-label">DebiCheck Mandates</div><div class="kpi-val tabular" style="font-size:20px;">${dcCount} / ${state.borrowers.length} Active</div><div class="kpi-foot">Authenticated debit orders for lawful collections.</div></div>
+        </section>
+        <section class="card card-pad">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding-bottom:14px;border-bottom:1px solid #f1f5f9;">
+            <div><h2 class="card-title">Verification &amp; Mandate Action Queue</h2><p class="card-sub">Approve pending FICA documents or activate DebiCheck mandates</p></div>
+            <button id="exportNcrBtn" type="button" class="btn btn-dark btn-sm">Export NCR Form 39 (CSV)</button>
+          </div>
+          <div style="margin-top:14px;display:flex;flex-direction:column;gap:10px;">
+            ${pending.length === 0 ? `<div class="soft-box" style="background:var(--emerald-bg);border-color:var(--emerald-border);color:#047857;font-weight:600;">All borrowers are FICA-verified with active DebiCheck mandates.</div>` : pending.map(b => `
+              <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;border-radius:12px;border:1px solid var(--border);">
+                <div><div style="font-weight:700;font-size:13.5px;">${escapeHtml(b.name)} <span style="color:var(--muted);font-weight:400;">· ID ****${escapeHtml(b.idLast4)}</span></div><div style="font-size:12px;color:var(--muted);">FICA: <strong>${b.kycStatus}</strong> · DebiCheck: <strong>${b.debiCheck}</strong></div></div>
+                <div style="display:flex;gap:8px;">
+                  ${b.kycStatus !== 'Verified' ? `<button type="button" data-approve-kyc="${b.id}" class="btn btn-primary btn-sm">Approve FICA</button>` : ''}
+                  ${b.debiCheck !== 'Active' ? `<button type="button" data-activate-dc="${b.id}" class="btn btn-soft-sky btn-sm">Activate DebiCheck</button>` : ''}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </section>
+      `;
+    }
+
+    function renderSettings() {
+      const s = state.settings;
+      return `
+        <section class="grid-2">
+          <!-- Lending Policy & Brand Settings -->
+          <div class="card card-pad">
+            <h2 class="card-title">Lender Profile &amp; Lending Rules</h2>
+            <p class="card-sub" style="margin-bottom:14px;">Customize your business details, interest rules, grace period, and default frequency</p>
+            <form id="settingsForm" style="display:flex;flex-direction:column;gap:12px;">
+              <div class="form-row">
+                <div class="field"><label for="setBizName">Lender / Company Name</label><input id="setBizName" type="text" value="${escapeHtml(s.businessName)}" required /></div>
+                <div class="field"><label for="setNcr">NCR Registration #</label><input id="setNcr" type="text" value="${escapeHtml(s.ncrNumber)}" required /></div>
+              </div>
+              <div class="form-row">
+                <div class="field"><label for="setRate">Compound Rate (% / mo, max 5%)</label><input id="setRate" type="number" min="1" max="5" step="0.5" value="${s.defaultMonthlyRatePct}" required /></div>
+                <div class="field"><label for="setServiceFee">Monthly Service Fee (ZAR, max R69)</label><input id="setServiceFee" type="number" min="0" max="69" step="1" value="${(s.monthlyServiceFeeCents / 100).toFixed(0)}" required /></div>
+              </div>
+              <div class="form-row">
+                <div class="field">
+                  <label for="setFrequency">Default Repayment Frequency</label>
+                  <select id="setFrequency">
+                    <option value="Monthly" ${s.repaymentFrequency === 'Monthly' ? 'selected' : ''}>Monthly</option>
+                    <option value="Fortnightly" ${s.repaymentFrequency === 'Fortnightly' ? 'selected' : ''}>Fortnightly (Every 2 Weeks)</option>
+                    <option value="Weekly" ${s.repaymentFrequency === 'Weekly' ? 'selected' : ''}>Weekly</option>
+                  </select>
+                </div>
+                <div class="field"><label for="setGrace">Grace Period Before Overdue (Days)</label><input id="setGrace" type="number" min="0" max="14" value="${s.gracePeriodDays}" required /></div>
+              </div>
+              <div class="field"><label for="setBank">Bank / PayShap Payment Instructions (Shown on WhatsApp &amp; Receipts)</label><input id="setBank" type="text" value="${escapeHtml(s.bankDetails)}" /></div>
+              <div style="display:flex;justify-content:flex-end;margin-top:4px;">
+                <button type="submit" class="btn btn-primary">Save Lending Settings</button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Data Portability: Backup, Restore & Spreadsheet Import -->
+          <div style="display:flex;flex-direction:column;gap:16px;">
+            <div class="card card-pad">
+              <h2 class="card-title">One-Click Full Backup &amp; Restore</h2>
+              <p class="card-sub" style="margin-bottom:12px;">Export your entire lending book, owners, and ledger as JSON for safekeeping or device transfer</p>
+              <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+                <button id="downloadBackupBtn" type="button" class="btn btn-dark">Download Full Backup (.json)</button>
+                <label class="btn btn-outline" style="cursor:pointer;">
+                  <span>Restore Backup (.json)</span>
+                  <input id="restoreBackupInput" type="file" accept=".json" style="display:none;" />
+                </label>
+              </div>
+            </div>
+
+            <div class="card card-pad">
+              <h2 class="card-title">Import Existing Borrowers from Excel / CSV</h2>
+              <p class="card-sub" style="margin-bottom:12px;">Migrate clients from a spreadsheet in seconds using columns: <span class="mono">Name,Phone,IDLast4,CreditLimit</span></p>
+              <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+                <button id="downloadCsvTemplateBtn" type="button" class="btn btn-outline btn-sm">Download Sample CSV</button>
+                <label class="btn btn-soft-emerald btn-sm" style="cursor:pointer;">
+                  <span>Upload Borrowers CSV</span>
+                  <input id="importCsvInput" type="file" accept=".csv" style="display:none;" />
+                </label>
+              </div>
+            </div>
+
+            <div class="card card-pad">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                <h2 class="card-title">Cloud Database &amp; PWA Deployment Kit</h2>
+                <span class="badge badge-sky">Supabase + PWA Ready</span>
+              </div>
+              <p class="card-sub" style="margin-bottom:10px;">Ready to go live across phones and laptops? Download the production PostgreSQL/Supabase schema with Row-Level Security.</p>
+              <button id="downloadSqlSchemaBtn" type="button" class="btn btn-outline btn-sm">Download supabase-schema.sql</button>
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    function renderOwnerPortal(m) {
+      const owner = m.ownerTotals.find(o => o.id === state.activeOwnerPortalId) || m.ownerTotals[0];
+      const myDeposits = state.contributions.filter(c => c.ownerId === owner.id).slice().reverse();
+      return `
+        <section class="portal-banner">
+          <div>
+            <div style="font-size:11px;text-transform:uppercase;letter-spacing:0.06em;color:#34d399;font-weight:700;">${escapeHtml(state.settings.businessName)} · Owner Portal</div>
+            <h2 style="margin:4px 0 2px;font-size:20px;font-weight:800;">Welcome, ${escapeHtml(owner.name)}</h2>
+            <p style="margin:0;font-size:12.5px;color:#cbd5e1;">Track your monthly capital deposits, pool equity share, and withdrawable profit dividends.</p>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <select id="ownerPortalSelect">${state.owners.map(o => `<option value="${o.id}" ${o.id === owner.id ? 'selected' : ''}>Viewing as: ${escapeHtml(o.name)}</option>`).join('')}</select>
+            <button type="button" data-quick-deposit="${owner.id}" class="btn btn-primary">+ Put Monthly Money</button>
+            <button type="button" data-profit-owner="${owner.id}" class="btn btn-outline">Payout / Reinvest</button>
+          </div>
+        </section>
+        <section class="grid-4">
+          <div class="card card-pad"><div class="kpi-label">My Contributed Capital</div><div class="kpi-val tabular">${formatZAR(owner.contributedCents)}</div><div class="kpi-foot">${owner.role}</div></div>
+          <div class="card card-pad"><div class="kpi-label">My Pool Equity Share</div><div class="kpi-val tabular">${owner.sharePct.toFixed(1)}%</div><div class="kpi-foot">Share of ${formatZAR(m.totalEquityCapitalCents)} pool</div></div>
+          <div class="card card-pad"><div class="kpi-label">Available Profit Dividend</div><div class="kpi-val tabular" style="color:var(--emerald);">${formatZAR(owner.availableProfitCents)}</div><div class="kpi-foot">Gross earned: ${formatZAR(owner.grossProfitShareCents)}</div></div>
+          <div class="card card-pad"><div class="kpi-label">${formatMonthLabel(state.selectedMonth)} Target</div><div class="kpi-val tabular">${formatZAR(owner.monthPaidCents)}</div><div class="kpi-foot">Target: ${formatZAR(owner.monthlyTargetCents)}</div></div>
+        </section>
+        <section class="card">
+          <div class="card-header"><h2 class="card-title">My Deposit &amp; Reinvestment Statement</h2></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Date</th><th>Month</th><th>Source</th><th>Reference</th><th class="text-right">Amount</th></tr></thead>
+              <tbody>${myDeposits.map(d => `<tr><td class="tabular">${d.date}</td><td>${formatMonthLabel(d.month)}</td><td>${escapeHtml(d.source || 'Monthly Deposit')}</td><td class="mono">${escapeHtml(d.ref)}</td><td class="text-right tabular" style="font-weight:700;color:var(--emerald);">+${formatZAR(d.amountCents)}</td></tr>`).join('')}</tbody>
+            </table>
+          </div>
+        </section>
+      `;
+    }
+
+    function renderDebtorPortal() {
+      const b = getBorrower(state.activeDebtorPortalId);
+      const myLoans = state.loans.filter(l => l.borrowerId === b.id);
+      const totalOwed = myLoans.filter(l => l.status !== 'Settled').reduce((s, l) => s + loanRemainingCents(l), 0);
+      return `
+        <section class="portal-banner">
+          <div>
+            <div style="font-size:11px;text-transform:uppercase;letter-spacing:0.06em;color:#38bdf8;font-weight:700;">${escapeHtml(state.settings.businessName)} · Debtor Portal</div>
+            <h2 style="margin:4px 0 2px;font-size:20px;font-weight:800;">Hello, ${escapeHtml(b.name)}</h2>
+            <p style="margin:0;font-size:12.5px;color:#cbd5e1;">Payment details: ${escapeHtml(state.settings.bankDetails)}</p>
+          </div>
+          <select id="debtorPortalSelect">${state.borrowers.map(br => `<option value="${br.id}" ${br.id === b.id ? 'selected' : ''}>Viewing as: ${escapeHtml(br.name)}</option>`).join('')}</select>
+        </section>
+        <section class="grid-3">
+          <div class="card card-pad"><div class="kpi-label">Total Balance Owed</div><div class="kpi-val tabular">${formatZAR(totalOwed)}</div><div class="kpi-foot">Grace period: ${state.settings.gracePeriodDays} days</div></div>
+          <div class="card card-pad"><div class="kpi-label">Approved Credit Limit</div><div class="kpi-val tabular">${formatZAR(b.creditLimitCents)}</div><div class="kpi-foot">Trust score: ${b.trustScore}/100</div></div>
+          <div class="card card-pad"><div class="kpi-label">Verification Status</div><div class="kpi-val" style="font-size:18px;">${b.kycStatus} · ${b.debiCheck}</div><div class="kpi-foot">FICA KYC &amp; DebiCheck mandate</div></div>
+        </section>
+        <section style="display:flex;flex-direction:column;gap:14px;">
+          ${myLoans.map(l => `
+            <div class="card card-pad">
+              <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;">
+                <div><div style="font-weight:800;font-size:15px;">Loan ${escapeHtml(l.id)} ${statusBadge(l.status)}</div><div style="font-size:12px;color:var(--muted);">Principal Left: ${formatZAR(l.principalRemainingCents)} · Interest: ${formatZAR(l.accruedInterestCents)} · Fees: ${formatZAR(l.accruedFeesCents)}</div></div>
+                <div style="display:flex;gap:8px;"><button type="button" data-view-loan="${l.id}" class="btn btn-outline btn-sm">Full Schedule</button>${l.status !== 'Settled' ? `<button type="button" data-pay-loan="${l.id}" class="btn btn-primary btn-sm">Pay Back Now</button>` : ''}</div>
+              </div>
+              <div class="table-wrap"><table><thead><tr><th>Period</th><th>Due Date</th><th class="text-right">Scheduled</th><th class="text-right">Paid</th><th>Status</th></tr></thead><tbody>${(l.schedule || []).map(s => `<tr><td>Period ${s.monthNum}</td><td class="tabular">${s.dueDate}</td><td class="text-right tabular">${formatZAR(s.scheduledCents)}</td><td class="text-right tabular" style="color:var(--emerald);font-weight:600;">${formatZAR(s.paidCents)}</td><td>${statusBadge(s.status)}</td></tr>`).join('')}</tbody></table></div>
+            </div>
+          `).join('')}
+        </section>
+      `;
+    }
+
+    const VIEW_META = {
+      overview: { title: 'Overview', sub: 'Capital pool, compound loan book, owner profit share, and collections' },
+      owners: { title: 'Owners & Profit Sharing', sub: 'Monthly deposits, POP verification, equity share, and dividend payouts' },
+      borrowers: { title: 'Borrower Profiles', sub: 'Repeat-lending directory, FICA documents, trust scores, and credit limits' },
+      loans: { title: 'Loans & Repayments', sub: 'Compound remaining-balance debt, instalment schedules, and WhatsApp reminders' },
+      unmatched: { title: 'Auto-Deposits & Unmatched Queue', sub: 'Automated bank-alert parsing and 1-click reconciliation for mistyped references' },
+      ledger: { title: 'Double-Entry Ledger', sub: 'Immutable audit trail of cash inflows, disbursements, payouts, and accruals' },
+      compliance: { title: 'Compliance & NCR', sub: 'NCA fee caps, in duplum protection, FICA KYC, and DebiCheck mandates' },
+      settings: { title: 'Settings, Import & Backup', sub: 'Configure lender branding, interest/grace rules, CSV import, and full JSON backups' }
+    };
+
+    function render() {
+      const m = computeMetrics();
+      const biz = state.settings.businessName || 'KulaLend OS';
+      document.getElementById('sidebarBrandTitle').textContent = biz;
+      document.getElementById('mobileBrandTitle').textContent = biz;
+      document.getElementById('brandMark').textContent = biz.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase() || 'KL';
+      document.getElementById('sidebarNcrLabel').innerHTML = `<span class="pulse-dot"></span>${escapeHtml(state.settings.ncrNumber)}`;
+      document.getElementById('sidebarLiquidity').textContent = formatZAR(m.availableLiquidityCents);
+      document.getElementById('sidebarLiquidityBar').style.width = `${Math.max(6, 100 - m.utilizationPct)}%`;
+      document.getElementById('sidebarUtilizationText').textContent = `${m.utilizationPct}% deployed`;
+      document.getElementById('sidebarProfitText').textContent = `${formatZAR(m.realizedProfitCents)} profit`;
+      document.getElementById('sidebarCycleLabel').textContent = formatMonthLabel(state.currentCycle);
+
+      const ob = document.getElementById('navOverdueBadge');
+      ob.textContent = m.overdueCount;
+      ob.style.display = m.overdueCount > 0 ? 'inline-block' : 'none';
+      const ub = document.getElementById('navUnmatchedBadge');
+      const unmCount = (state.unmatchedDeposits || []).filter(u => u.status === 'Pending').length;
+      if (ub) { ub.textContent = unmCount; ub.style.display = unmCount > 0 ? 'inline-block' : 'none'; }
+
+      document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.toggle('active', state.portalRole === 'admin' && btn.dataset.view === state.currentView));
+      document.querySelectorAll('.role-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.role === state.portalRole));
+
+      const main = document.getElementById('mainContent');
+      if (state.portalRole === 'owner') {
+        document.getElementById('pageTitle').textContent = 'Owner Self-Service Portal';
+        document.getElementById('pageSubtitle').textContent = 'Partner view of monthly capital contributions and profit dividends';
+        main.innerHTML = renderOwnerPortal(m);
+      } else if (state.portalRole === 'debtor') {
+        document.getElementById('pageTitle').textContent = 'Debtor Self-Service Portal';
+        document.getElementById('pageSubtitle').textContent = 'Borrower view of active balance, instalment schedule, and repayments';
+        main.innerHTML = renderDebtorPortal();
+      } else {
+        const meta = VIEW_META[state.currentView] || VIEW_META.overview;
+        document.getElementById('pageTitle').textContent = meta.title;
+        document.getElementById('pageSubtitle').textContent = meta.sub;
+        if (state.currentView === 'overview') main.innerHTML = renderOverview(m);
+        else if (state.currentView === 'owners') main.innerHTML = renderOwners(m);
+        else if (state.currentView === 'borrowers') main.innerHTML = renderBorrowers();
+        else if (state.currentView === 'loans') main.innerHTML = renderLoans();
+        else if (state.currentView === 'unmatched') main.innerHTML = renderUnmatched();
+        else if (state.currentView === 'ledger') main.innerHTML = renderLedger();
+        else if (state.currentView === 'compliance') main.innerHTML = renderCompliance();
+        else if (state.currentView === 'settings') main.innerHTML = renderSettings();
+      }
+      bindDynamicEvents();
+    }
+
+    // =========================================================================
+    // Modals, Rollover & Utilities
+    // =========================================================================
+    let toastTimer = null;
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      document.getElementById('toastMessage').textContent = msg;
+      t.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.remove('show'), 3400);
+    }
+    function openModal(id) { document.getElementById(id).classList.add('open'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+    function copyTextFallback(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast('Copied to clipboard')).catch(() => execCopy(text));
+      } else execCopy(text);
+    }
+    function execCopy(text) {
+      const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); showToast('Copied to clipboard'); } catch (e) {}
+      document.body.removeChild(ta);
+    }
+    function downloadTextFile(filename, content, mime) {
+      const blob = new Blob([content], { type: mime || 'text/plain;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+      showToast(`Downloaded ${filename}`);
+    }
+
+    function runMonthlyCompoundRollover() {
+      const nextCycle = nextMonthYM(state.currentCycle);
+      let affected = 0, totalAdded = 0;
+      state.loans.forEach(l => {
+        if (l.status === 'Settled') return;
+        const unpaidBase = l.principalRemainingCents + l.accruedInterestCents;
+        if (unpaidBase <= 0) return;
+        const rawInt = Math.round(unpaidBase * ((l.monthlyRatePct || state.settings.defaultMonthlyRatePct) / 100));
+        const rawFee = state.settings.monthlyServiceFeeCents;
+        const maxAdd = Math.max(0, l.principalRemainingCents - (l.accruedInterestCents + l.accruedFeesCents));
+        const appInt = Math.min(rawInt, maxAdd);
+        const appFee = Math.min(rawFee, Math.max(0, maxAdd - appInt));
+        l.accruedInterestCents += appInt;
+        l.accruedFeesCents += appFee;
+        l.daysOverdue = (l.daysOverdue || 0) + 30;
+        if (l.daysOverdue > (state.settings.gracePeriodDays || 0)) l.status = 'Overdue';
+        const nu = (l.schedule || []).find(s => s.status !== 'Paid');
+        if (nu) nu.status = 'Overdue';
+        l.accruals = l.accruals || [];
+        l.accruals.push({ id: `CMP-${nextCycle.replace('-', '')}-${l.id.slice(-2)}`, date: `${nextCycle}-01`, interestCents: appInt, feeCents: appFee, inDuplumCapped: (appInt + appFee) < (rawInt + rawFee) });
+        affected++; totalAdded += appInt + appFee;
+      });
+      state.currentCycle = nextCycle; state.selectedMonth = nextCycle;
+      saveState(); render();
+      showToast(`Rolled to ${formatMonthLabel(nextCycle)}: compounded ${formatZAR(totalAdded)} on ${affected} loans`);
+    }
+
+    function openDepositModalFor(ownerId) {
+      const sel = document.getElementById('depositOwner');
+      sel.innerHTML = state.owners.map(o => `<option value="${o.id}">${escapeHtml(o.name)} (${escapeHtml(o.role)})</option>`).join('');
+      if (ownerId) sel.value = ownerId;
+      const own = state.owners.find(o => o.id === sel.value);
+      document.getElementById('depositMonth').value = state.selectedMonth;
+      document.getElementById('depositAmount').value = own ? (own.monthlyTargetCents / 100) : 5000;
+      document.getElementById('depositRef').value = `CAP-${state.selectedMonth.replace('-', '')}-${Math.floor(100 + Math.random() * 900)}`;
+      document.getElementById('depositPopFile').value = '';
+      openModal('depositModal');
+    }
+
+    function openProfitModalFor(ownerId) {
+      const m = computeMetrics();
+      const sel = document.getElementById('profitOwner');
+      sel.innerHTML = m.ownerTotals.map(o => `<option value="${o.id}">${escapeHtml(o.name)} (Avail: ${formatZAR(o.availableProfitCents)})</option>`).join('');
+      if (ownerId) sel.value = ownerId;
+      updateProfitModalPreview();
+      openModal('profitModal');
+    }
+    function updateProfitModalPreview() {
+      const own = computeMetrics().ownerTotals.find(o => o.id === document.getElementById('profitOwner').value);
+      const avail = own ? own.availableProfitCents : 0;
+      document.getElementById('profitAvailableVal').textContent = formatZAR(avail);
+      document.getElementById('profitAmount').value = (avail / 100).toFixed(2);
+    }
+
+    function openRepaymentModalFor(loanId) {
+      const active = state.loans.filter(l => l.status !== 'Settled');
+      if (!active.length) { showToast('All loans are settled'); return; }
+      const sel = document.getElementById('repayLoanSelect');
+      sel.innerHTML = active.map(l => `<option value="${l.id}">${escapeHtml(getBorrower(l.borrowerId).name)} (${l.id}) — Bal: ${formatZAR(loanRemainingCents(l))}</option>`).join('');
+      if (loanId && active.some(l => l.id === loanId)) sel.value = loanId;
+      document.getElementById('repayDate').value = `${state.currentCycle}-17`;
+      document.getElementById('repayRef').value = `REP-${Math.floor(10000 + Math.random() * 90000)}`;
+      document.getElementById('repayPopFile').value = '';
+      updateRepayLoanSummary();
+      openModal('repaymentModal');
+    }
+    function updateRepayLoanSummary() {
+      const l = state.loans.find(x => x.id === document.getElementById('repayLoanSelect').value);
+      if (!l) return;
+      const rem = loanRemainingCents(l);
+      document.getElementById('repaySummaryBalance').textContent = formatZAR(rem);
+      document.getElementById('repayBreakdownLine').textContent = `Principal: ${formatZAR(l.principalRemainingCents)} | Interest: ${formatZAR(l.accruedInterestCents)} | Fees: ${formatZAR(l.accruedFeesCents)}`;
+      document.getElementById('repayAmount').value = (Math.round(rem / 2) / 100).toFixed(2);
+      updateWaterfallPreview();
+    }
+    function updateWaterfallPreview() {
+      const l = state.loans.find(x => x.id === document.getElementById('repayLoanSelect').value);
+      if (!l) return;
+      const w = calcWaterfall(l, Math.round((parseFloat(document.getElementById('repayAmount').value) || 0) * 100));
+      document.getElementById('allocFees').textContent = formatZAR(w.fees);
+      document.getElementById('allocInterest').textContent = formatZAR(w.interest);
+      document.getElementById('allocPrincipal').textContent = formatZAR(w.principal);
+      document.getElementById('allocRemaining').textContent = formatZAR(w.newRemaining);
+      document.getElementById('allocNextStatus').textContent = w.newRemaining <= 0 ? 'Will Settle Loan' : 'Remaining Will Compound';
+      const nc = Math.round(w.newRemaining * ((l.monthlyRatePct || 5) / 100));
+      document.getElementById('allocCompoundNote').textContent = w.newRemaining > 0
+        ? `Unpaid ${formatZAR(w.newRemaining)} will accrue ~${formatZAR(nc)} next cycle (${l.monthlyRatePct}%).`
+        : 'Loan will be fully settled with R 0.00 balance.';
+    }
+
+    function openLoanModalFor(borrowerId) {
+      const sel = document.getElementById('loanBorrowerSelect');
+      sel.innerHTML = state.borrowers.map(b => `<option value="${b.id}">${escapeHtml(b.name)} (Limit: ${formatZAR(b.creditLimitCents)} · FICA: ${b.kycStatus})</option>`).join('') + `<option value="__new__">+ Register New Borrower...</option>`;
+      if (borrowerId) sel.value = borrowerId;
+      toggleNewBorrowerInline();
+      updateLoanQuotePreview();
+      openModal('loanModal');
+    }
+    function toggleNewBorrowerInline() {
+      document.getElementById('newBorrowerInline').style.display = document.getElementById('loanBorrowerSelect').value === '__new__' ? 'grid' : 'none';
+    }
+    function updateLoanQuotePreview() {
+      const pCents = Math.round((parseFloat(document.getElementById('loanPrincipal').value) || 0) * 100);
+      const term = Math.max(1, parseInt(document.getElementById('loanTerm').value, 10) || 1);
+      const inc = Math.round((parseFloat(document.getElementById('loanNetIncome').value) || 0) * 100);
+      const exp = Math.round((parseFloat(document.getElementById('loanExpenses').value) || 0) * 100);
+      const rate = state.settings.defaultMonthlyRatePct;
+      const srv = state.settings.monthlyServiceFeeCents;
+      const initFee = calcNCAInitiationCents(pCents);
+      const m1Int = Math.round(pCents * (rate / 100));
+      const estTotal = pCents + initFee + (srv * term) + Math.round(pCents * (rate / 100) * ((term + 1) / 2));
+      const estInst = Math.ceil(estTotal / term);
+
+      document.getElementById('quotePrincipal').textContent = formatZAR(pCents);
+      document.getElementById('quoteInitiation').textContent = formatZAR(initFee);
+      document.getElementById('quoteRateLabel').textContent = `Period 1 Interest (${rate}%)`;
+      document.getElementById('quoteM1Interest').textContent = formatZAR(m1Int);
+      document.getElementById('quoteService').textContent = `${formatZAR(srv)} / mo`;
+      document.getElementById('quoteFreqLabel').textContent = state.settings.repaymentFrequency;
+      document.getElementById('quoteInstalment').textContent = formatZAR(estInst);
+
+      const badge = document.getElementById('loanAffordabilityBadge');
+      badge.textContent = (inc - exp >= estInst) ? 'Affordability Pass' : 'Affordability Risk';
+      badge.className = (inc - exp >= estInst) ? 'badge badge-emerald' : 'badge badge-amber';
+
+      const overLiq = pCents > computeMetrics().availableLiquidityCents;
+      document.getElementById('loanLiquidityWarning').style.display = overLiq ? 'block' : 'none';
+      document.getElementById('submitLoanBtn').disabled = overLiq;
+    }
+
+    function openLoanDetail(loanId) {
+      const l = state.loans.find(x => x.id === loanId);
+      if (!l) return;
+      currentDetailLoanId = loanId;
+      const b = getBorrower(l.borrowerId);
+      document.getElementById('detailModalTitle').textContent = `${b.name} · ${l.id}`;
+      document.getElementById('detailModalSubtitle').textContent = `Disbursed ${l.disbursedDate} · ${l.termMonths}x ${l.frequency || 'Monthly'} (${l.monthlyRatePct}% compound)`;
+      document.getElementById('loanDetailBody').innerHTML = `
+        <div class="grid-3">
+          <div class="soft-box"><div class="kpi-label">Principal Left</div><div class="tabular" style="font-size:16px;font-weight:800;margin-top:3px;">${formatZAR(l.principalRemainingCents)}</div></div>
+          <div class="soft-box"><div class="kpi-label">Accrued Int + Fees</div><div class="tabular" style="font-size:16px;font-weight:800;color:var(--amber);margin-top:3px;">${formatZAR(l.accruedInterestCents + l.accruedFeesCents)}</div></div>
+          <div class="soft-box" style="background:#0f172a;color:#fff;border-color:#0f172a;"><div class="kpi-label" style="color:#94a3b8;">Total Remaining</div><div class="tabular" style="font-size:16px;font-weight:800;color:#34d399;margin-top:3px;">${formatZAR(loanRemainingCents(l))}</div></div>
+        </div>
+        <div>
+          <div class="kpi-label" style="margin-bottom:7px;">Instalment Schedule</div>
+          <div class="table-wrap" style="border:1px solid var(--border);border-radius:10px;">
+            <table><thead><tr><th>Period</th><th>Due Date</th><th class="text-right">Scheduled</th><th class="text-right">Paid</th><th>Status</th></tr></thead>
+            <tbody>${(l.schedule || []).map(s => `<tr><td>Period ${s.monthNum}</td><td class="tabular">${s.dueDate}</td><td class="text-right tabular">${formatZAR(s.scheduledCents)}</td><td class="text-right tabular" style="color:var(--emerald);font-weight:600;">${formatZAR(s.paidCents)}</td><td>${statusBadge(s.status)}</td></tr>`).join('')}</tbody></table>
+          </div>
+        </div>
+        <div>
+          <div class="kpi-label" style="margin-bottom:7px;">Repayment Waterfall (${(l.repayments || []).length})</div>
+          ${(l.repayments || []).length === 0 ? `<div class="soft-box" style="text-align:center;color:var(--muted);">No repayments recorded yet.</div>` : `
+            <div class="table-wrap" style="border:1px solid var(--border);border-radius:10px;">
+              <table><thead><tr><th>Date</th><th>Method</th><th class="text-right">Fees</th><th class="text-right">Interest</th><th class="text-right">Principal</th><th class="text-right">Total</th></tr></thead>
+              <tbody>${l.repayments.map(r => `<tr><td class="tabular">${r.date}</td><td>${escapeHtml(r.method)}</td><td class="text-right tabular">${formatZAR(r.feesCents)}</td><td class="text-right tabular">${formatZAR(r.interestCents)}</td><td class="text-right tabular">${formatZAR(r.principalCents)}</td><td class="text-right tabular" style="font-weight:700;color:var(--emerald);">${formatZAR(r.amountCents)}</td></tr>`).join('')}</tbody></table>
+            </div>`}
+        </div>`;
+      openModal('loanDetailModal');
+    }
+
+    function openWhatsAppModal(loanId) {
+      const l = state.loans.find(x => x.id === loanId);
+      if (!l) return;
+      const b = getBorrower(l.borrowerId);
+      const msg = `Hi ${b.name}, friendly reminder from ${state.settings.businessName} (${state.settings.ncrNumber}) regarding loan ${l.id}.\n\nCurrent balance: ${formatZAR(loanRemainingCents(l))}\nNext due date: ${l.nextDueDate} (${state.settings.gracePeriodDays}-day grace period)\nPayment details: ${state.settings.bankDetails}\n\nPlease settle on or before the due date to avoid ${l.monthlyRatePct}% compound interest on any remaining balance. Thank you!`;
+      document.getElementById('waMessageText').value = msg;
+      document.getElementById('openWaLink').href = `https://wa.me/${(b.phone || '').replace(/[^\d]/g, '')}?text=${encodeURIComponent(msg)}`;
+      openModal('whatsappModal');
+    }
+
+    function showDigitalReceipt(loan, rep) {
+      const b = getBorrower(loan.borrowerId);
+      const rem = loanRemainingCents(loan);
+      lastReceiptText = `${state.settings.businessName.toUpperCase()} (${state.settings.ncrNumber})\nRECEIPT #${rep.id} | ${rep.date}\nBorrower: ${b.name} (${loan.id})\nPaid: ${formatZAR(rep.amountCents)} via ${rep.method}\nAllocation -> Fees: ${formatZAR(rep.feesCents)} | Interest: ${formatZAR(rep.interestCents)} | Principal: ${formatZAR(rep.principalCents)}\nRemaining Balance: ${formatZAR(rem)} (${loan.status})`;
+      document.getElementById('receiptBody').innerHTML = `
+        <div class="dark-summary">
+          <div class="row"><span style="color:#34d399;font-weight:800;">${escapeHtml(state.settings.businessName.toUpperCase())}</span><span class="mono">${escapeHtml(rep.id)}</span></div>
+          <div class="row"><span>Date</span><span class="tabular">${rep.date}</span></div>
+          <div class="row"><span>Borrower</span><strong>${escapeHtml(b.name)} (${escapeHtml(loan.id)})</strong></div>
+          <div class="row"><span>Method / Ref</span><span>${escapeHtml(rep.method)} · ${escapeHtml(rep.ref)}</span></div>
+          <div class="row divider"><span>Amount Received</span><span class="tabular" style="color:#34d399;">${formatZAR(rep.amountCents)}</span></div>
+          <div class="row"><span>Fees / Interest / Principal</span><span class="tabular">${formatZAR(rep.feesCents)} / ${formatZAR(rep.interestCents)} / ${formatZAR(rep.principalCents)}</span></div>
+          <div class="row divider"><span>New Remaining Balance</span><span class="tabular">${formatZAR(rem)} (${loan.status})</span></div>
+        </div>`;
+      openModal('receiptModal');
+    }
+
+    // =========================================================================
+    // Event Binding
+    // =========================================================================
+    function bindDynamicEvents() {
+      document.querySelectorAll('[data-goto]').forEach(btn => btn.addEventListener('click', () => { state.portalRole = 'admin'; state.currentView = btn.dataset.goto; saveState(); render(); }));
+      document.querySelectorAll('[data-quick-deposit]').forEach(btn => btn.addEventListener('click', () => openDepositModalFor(btn.dataset.quickDeposit)));
+      document.querySelectorAll('[data-profit-owner]').forEach(btn => btn.addEventListener('click', () => openProfitModalFor(btn.dataset.profitOwner)));
+      document.querySelectorAll('[data-issue-borrower]').forEach(btn => btn.addEventListener('click', () => openLoanModalFor(btn.dataset.issueBorrower)));
+      document.querySelectorAll('[data-pay-loan]').forEach(btn => btn.addEventListener('click', () => openRepaymentModalFor(btn.dataset.payLoan)));
+      document.querySelectorAll('[data-view-loan]').forEach(btn => btn.addEventListener('click', () => openLoanDetail(btn.dataset.viewLoan)));
+      document.querySelectorAll('[data-wa-loan]').forEach(btn => btn.addEventListener('click', () => openWhatsAppModal(btn.dataset.waLoan)));
+      document.querySelectorAll('[data-view-doc]').forEach(btn => btn.addEventListener('click', () => openDocPreview(btn.dataset.viewDoc, btn.dataset.docKey, 'Attached verification / POP record')));
+
+      const omp = document.getElementById('ownerMonthPicker');
+      if (omp) omp.addEventListener('change', e => { state.selectedMonth = e.target.value || state.currentCycle; saveState(); render(); });
+      const oao = document.getElementById('openAddOwnerBtn');
+      if (oao) oao.addEventListener('click', () => openModal('addOwnerModal'));
+      const odb = document.getElementById('ownersDepositBtn');
+      if (odb) odb.addEventListener('click', () => openDepositModalFor());
+      const oab = document.getElementById('openAddBorrowerBtn');
+      if (oab) oab.addEventListener('click', () => openModal('addBorrowerModal'));
+
+      document.querySelectorAll('[data-loan-filter]').forEach(btn => btn.addEventListener('click', () => { state.loanFilter = btn.dataset.loanFilter; render(); }));
+      const ls = document.getElementById('loanSearchInput');
+      if (ls) ls.addEventListener('input', e => { state.loanSearch = e.target.value; const p = e.target.selectionStart; render(); const ni = document.getElementById('loanSearchInput'); if (ni) { ni.focus(); ni.setSelectionRange(p, p); } });
+
+      document.querySelectorAll('[data-ledger-filter]').forEach(btn => btn.addEventListener('click', () => { state.ledgerFilter = btn.dataset.ledgerFilter; render(); }));
+      const lgs = document.getElementById('ledgerSearchInput');
+      if (lgs) lgs.addEventListener('input', e => { state.ledgerSearch = e.target.value; const p = e.target.selectionStart; render(); const ni = document.getElementById('ledgerSearchInput'); if (ni) { ni.focus(); ni.setSelectionRange(p, p); } });
+
+      const elc = document.getElementById('exportLedgerCsvBtn');
+      if (elc) elc.addEventListener('click', () => {
+        const rows = [['Date', 'ID', 'Type', 'Party', 'Details', 'Amount (ZAR)', 'Running Pool Cash (ZAR)']];
+        computeLedger().forEach(e => rows.push([e.date, e.id, e.type, e.party, e.note, (e.displayCents / 100).toFixed(2), (e.runningBalanceCents / 100).toFixed(2)]));
+        downloadTextFile('kulalend-double-entry-ledger.csv', rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n'), 'text/csv;charset=utf-8;');
+      });
+
+      const enb = document.getElementById('exportNcrBtn');
+      if (enb) enb.addEventListener('click', () => {
+        const rows = [['Loan ID', 'Borrower', 'Disbursed', 'Principal Left', 'Accrued Interest', 'Accrued Fees', 'Status']];
+        state.loans.forEach(l => rows.push([l.id, getBorrower(l.borrowerId).name, l.disbursedDate, (l.principalRemainingCents / 100).toFixed(2), (l.accruedInterestCents / 100).toFixed(2), (l.accruedFeesCents / 100).toFixed(2), l.status]));
+        downloadTextFile('kulalend-ncr-form39-summary.csv', rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n'), 'text/csv;charset=utf-8;');
+      });
+
+      document.querySelectorAll('[data-approve-kyc]').forEach(btn => btn.addEventListener('click', () => { const b = state.borrowers.find(x => x.id === btn.dataset.approveKyc); if (b) { b.kycStatus = 'Verified'; saveState(); render(); showToast(`FICA verified for ${b.name}`); } }));
+      document.querySelectorAll('[data-activate-dc]').forEach(btn => btn.addEventListener('click', () => { const b = state.borrowers.find(x => x.id === btn.dataset.activateDc); if (b) { b.debiCheck = 'Active'; saveState(); render(); showToast(`DebiCheck activated for ${b.name}`); } }));
+
+      const ops = document.getElementById('ownerPortalSelect');
+      if (ops) ops.addEventListener('change', e => { state.activeOwnerPortalId = e.target.value; saveState(); render(); });
+      const dps = document.getElementById('debtorPortalSelect');
+      if (dps) dps.addEventListener('change', e => { state.activeDebtorPortalId = e.target.value; saveState(); render(); });
+
+      // Settings Page Handlers
+      const sf = document.getElementById('settingsForm');
+      if (sf) sf.addEventListener('submit', e => {
+        e.preventDefault();
+        state.settings.businessName = document.getElementById('setBizName').value.trim() || 'KulaLend Financial';
+        state.settings.ncrNumber = document.getElementById('setNcr').value.trim() || 'NCRCP-READY';
+        state.settings.defaultMonthlyRatePct = Math.min(5, Math.max(1, parseFloat(document.getElementById('setRate').value) || 5));
+        state.settings.monthlyServiceFeeCents = Math.min(6900, Math.max(0, Math.round((parseFloat(document.getElementById('setServiceFee').value) || 69) * 100)));
+        state.settings.repaymentFrequency = document.getElementById('setFrequency').value;
+        state.settings.gracePeriodDays = Math.min(14, Math.max(0, parseInt(document.getElementById('setGrace').value, 10) || 0));
+        state.settings.bankDetails = document.getElementById('setBank').value.trim();
+        saveState(); render();
+        showToast('Lending settings saved');
+      });
+
+      const dbb = document.getElementById('downloadBackupBtn');
+      if (dbb) dbb.addEventListener('click', () => {
+        downloadTextFile(`kulalend-backup-${state.currentCycle}.json`, JSON.stringify(state, null, 2), 'application/json');
+      });
+
+      const rbi = document.getElementById('restoreBackupInput');
+      if (rbi) rbi.addEventListener('change', e => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        const reader = new FileReader();
+        reader.onload = ev => {
+          try {
+            const parsed = JSON.parse(ev.target.result);
+            if (parsed && Array.isArray(parsed.owners) && Array.isArray(parsed.borrowers) && Array.isArray(parsed.loans)) {
+              state = parsed;
+              if (!state.settings) state.settings = getDefaultState().settings;
+              saveState(); render(); showToast('Backup restored successfully');
+            } else showToast('Invalid backup file format');
+          } catch (err) { showToast('Could not parse JSON backup'); }
+        };
+        reader.readAsText(f);
+      });
+
+      const dct = document.getElementById('downloadCsvTemplateBtn');
+      if (dct) dct.addEventListener('click', () => {
+        downloadTextFile('kulalend-borrowers-template.csv', 'Name,Phone,IDLast4,CreditLimit\nSizwe Nkosi,+27 82 341 9980,5521,10000\nNaledi Maseko,+27 72 889 1024,8419,7500\n', 'text/csv;charset=utf-8;');
+      });
+
+      const ici = document.getElementById('importCsvInput');
+      if (ici) ici.addEventListener('change', e => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        const reader = new FileReader();
+        reader.onload = ev => {
+          const lines = String(ev.target.result || '').split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+          let added = 0;
+          lines.slice(1).forEach(line => {
+            const [name, phone, idLast4, limit] = line.split(',').map(s => (s || '').replace(/^"|"$/g, '').trim());
+            if (!name) return;
+            state.borrowers.push({
+              id: `BRW-${String(state.borrowers.length + 1).padStart(2, '0')}`,
+              name, phone: phone || '+27 82 000 0000', idLast4: (idLast4 || '0000').slice(-4),
+              kycStatus: 'Pending', debiCheck: 'Pending',
+              creditLimitCents: Math.round((parseFloat(limit) || 5000) * 100), trustScore: 75, kycDocName: ''
+            });
+            added++;
+          });
+          saveState(); render(); showToast(`Imported ${added} borrower(s) from CSV`);
+        };
+        reader.readAsText(f);
+      });
+
+      document.querySelectorAll('[data-sim-bank]').forEach(btn => btn.addEventListener('click', () => {
+        const inp = document.getElementById('bankAlertInput');
+        if (!inp) return;
+        const kind = btn.dataset.simBank;
+        if (kind === 'owner') inp.value = 'FNB :-) R6,000.00 paid into acc..920 from Sipho Ndlovu Ref: OWN-03';
+        else if (kind === 'loan') inp.value = 'Capitec: R1,200.00 received from Mpho Mabena Ref: LN-2026-01';
+        else inp.value = 'Standard Bank: R1,850.00 EFT received Ref: Paid cash';
+      }));
+
+      const baf = document.getElementById('bankAlertForm');
+      if (baf) baf.addEventListener('submit', e => {
+        e.preventDefault();
+        const raw = (document.getElementById('bankAlertInput').value || '').trim();
+        if (!raw) return;
+        const amtMatch = raw.match(/R\s*([0-9][0-9,\s]*(?:\.[0-9]{1,2})?)/i);
+        if (!amtMatch) { showToast('Could not detect a ZAR amount (e.g. R1,500.00)'); return; }
+        const amtCents = Math.round(parseFloat(amtMatch[1].replace(/[,\s]/g, '')) * 100);
+        const bank = /fnb/i.test(raw) ? 'FNB' : /capitec/i.test(raw) ? 'Capitec' : /standard/i.test(raw) ? 'Standard Bank' : /nedbank/i.test(raw) ? 'Nedbank' : 'Bank Alert';
+        const ownMatch = raw.match(/OWN-\d+/i);
+        const loanMatch = raw.match(/LN-\d{4}-\d+/i);
+
+        if (ownMatch) {
+          const own = state.owners.find(o => o.id.toUpperCase() === ownMatch[0].toUpperCase());
+          if (own) {
+            state.contributions.push({ id: `DEP-${1000 + state.contributions.length + 1}`, ownerId: own.id, month: state.currentCycle, date: `${state.currentCycle}-17`, amountCents: amtCents, method: `${bank} Auto-Alert`, ref: own.id, source: 'Monthly Deposit', popName: '' });
+            saveState(); render(); showToast(`Auto-recorded ${formatZAR(amtCents)} deposit for ${own.name}`);
+            return;
+          }
+        }
+        if (loanMatch) {
+          const l = state.loans.find(x => x.id.toUpperCase() === loanMatch[0].toUpperCase() && x.status !== 'Settled');
+          if (l) {
+            const w = calcWaterfall(l, amtCents);
+            l.accruedFeesCents -= w.fees; l.accruedInterestCents -= w.interest; l.principalRemainingCents -= w.principal;
+            l.totalFeesPaidCents += w.fees; l.totalInterestPaidCents += w.interest; l.totalPrincipalPaidCents += w.principal;
+            if (loanRemainingCents(l) <= 0) { l.status = 'Settled'; l.daysOverdue = 0; l.nextDueDate = '—'; }
+            const rep = { id: `REP-${300 + state.loans.reduce((s, x) => s + (x.repayments || []).length, 0) + 1}`, date: `${state.currentCycle}-17`, amountCents: w.totalApplied, feesCents: w.fees, interestCents: w.interest, principalCents: w.principal, method: `${bank} Auto-Alert`, ref: l.id, popName: '' };
+            l.repayments.push(rep);
+            saveState(); render(); showToast(`Auto-matched ${formatZAR(w.totalApplied)} repayment to ${l.id}`);
+            return;
+          }
+        }
+        const refMatch = raw.match(/Ref:\s*(.+)$/i);
+        state.unmatchedDeposits = state.unmatchedDeposits || [];
+        state.unmatchedDeposits.unshift({ id: `UNM-${500 + state.unmatchedDeposits.length + 1}`, date: `${state.currentCycle}-17`, bank, amountCents: amtCents, rawRef: refMatch ? refMatch[1].trim() : 'Missing', rawText: raw, status: 'Pending' });
+        saveState(); render(); showToast(`Parked ${formatZAR(amtCents)} in Unmatched Queue for review`);
+      });
+
+      document.querySelectorAll('[data-assign-unmatched]').forEach(btn => btn.addEventListener('click', () => {
+        const u = (state.unmatchedDeposits || []).find(x => x.id === btn.dataset.assignUnmatched);
+        if (!u) return;
+        document.getElementById('assignDepositId').value = u.id;
+        document.getElementById('assignSummaryBox').innerHTML = `<strong>${escapeHtml(u.bank)} · ${formatZAR(u.amountCents)}</strong><div style="font-size:11.5px;color:var(--muted);margin-top:3px;">${escapeHtml(u.rawText)}</div>`;
+        populateAssignTargets();
+        openModal('assignModal');
+      }));
+
+      document.querySelectorAll('[data-reverse-id]').forEach(btn => btn.addEventListener('click', () => {
+        document.getElementById('reverseEntryId').value = btn.dataset.reverseId;
+        document.getElementById('reverseEntryType').value = btn.dataset.reverseType;
+        const cents = Number(btn.dataset.reverseCents) || 0;
+        document.getElementById('reverseSummaryBox').innerHTML = `<strong>${escapeHtml(btn.dataset.reverseType)} (${escapeHtml(btn.dataset.reverseId)})</strong><div style="font-size:12px;color:var(--muted);margin-top:3px;">Party: ${escapeHtml(btn.dataset.reverseParty)} · Original Amount: ${formatZAR(cents)}</div>`;
+        document.getElementById('reverseReason').value = '';
+        openModal('reverseModal');
+      }));
+
+      const dsql = document.getElementById('downloadSqlSchemaBtn');
+      if (dsql) dsql.addEventListener('click', () => {
+        const sql = `-- KulaLend OS Multi-Tenant PostgreSQL / Supabase Schema (Integer Cents)\nCREATE TABLE tenants (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), business_name text NOT NULL, ncr_number text, default_rate_pct numeric(4,2) DEFAULT 5.00, service_fee_cents integer DEFAULT 6900, grace_days integer DEFAULT 3, created_at timestamptz DEFAULT now());\nCREATE TABLE owners (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), tenant_id uuid REFERENCES tenants(id) ON DELETE CASCADE, full_name text NOT NULL, role text, monthly_target_cents bigint NOT NULL DEFAULT 0);\nCREATE TABLE borrowers (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), tenant_id uuid REFERENCES tenants(id) ON DELETE CASCADE, full_name text NOT NULL, phone text, id_last4 text, kyc_status text DEFAULT 'Pending', debicheck_status text DEFAULT 'Pending', credit_limit_cents bigint DEFAULT 500000);\nCREATE TABLE loans (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), tenant_id uuid REFERENCES tenants(id) ON DELETE CASCADE, borrower_id uuid REFERENCES borrowers(id), original_principal_cents bigint NOT NULL, principal_remaining_cents bigint NOT NULL, accrued_interest_cents bigint DEFAULT 0, accrued_fees_cents bigint DEFAULT 0, status text DEFAULT 'Active', disbursed_at date DEFAULT current_date);\nCREATE TABLE ledger_entries (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), tenant_id uuid REFERENCES tenants(id) ON DELETE CASCADE, entry_type text NOT NULL, party_name text, amount_cents bigint NOT NULL, is_cash boolean DEFAULT true, pop_storage_path text, created_at timestamptz DEFAULT now());\n`;
+        downloadTextFile('supabase-schema.sql', sql, 'text/sql;charset=utf-8;');
+      });
+    }
+
+    // Static Shell Events
+    document.querySelectorAll('.nav-btn').forEach(btn => btn.addEventListener('click', () => {
+      state.portalRole = 'admin'; state.currentView = btn.dataset.view; saveState(); render();
+      document.getElementById('sidebar').classList.remove('open');
+      document.getElementById('sidebarBackdrop').classList.remove('open');
+    }));
+    document.querySelectorAll('.role-btn').forEach(btn => btn.addEventListener('click', () => { state.portalRole = btn.dataset.role; saveState(); render(); }));
+    document.getElementById('mobileMenuBtn').addEventListener('click', () => { document.getElementById('sidebar').classList.add('open'); document.getElementById('sidebarBackdrop').classList.add('open'); });
+    function closeMobile() { document.getElementById('sidebar').classList.remove('open'); document.getElementById('sidebarBackdrop').classList.remove('open'); }
+    document.getElementById('closeSidebarBtn').addEventListener('click', closeMobile);
+    document.getElementById('sidebarBackdrop').addEventListener('click', closeMobile);
+
+    document.getElementById('openDepositModalBtn').addEventListener('click', () => openDepositModalFor());
+    document.getElementById('mobileQuickDepositBtn').addEventListener('click', () => openDepositModalFor());
+    document.getElementById('openRepaymentModalBtn').addEventListener('click', () => openRepaymentModalFor());
+    document.getElementById('openLoanModalBtn').addEventListener('click', () => openLoanModalFor());
+    document.getElementById('runRolloverBtn').addEventListener('click', runMonthlyCompoundRollover);
+    document.getElementById('resetDemoBtn').addEventListener('click', () => { state = getDefaultState(); saveState(); render(); showToast('Sample data restored'); });
+    document.querySelectorAll('[data-close-modal]').forEach(btn => btn.addEventListener('click', () => closeModal(btn.dataset.closeModal)));
+
+    // Form Submits
+    document.getElementById('depositForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const ownerId = document.getElementById('depositOwner').value;
+      const month = document.getElementById('depositMonth').value;
+      const amountCents = Math.round((parseFloat(document.getElementById('depositAmount').value) || 0) * 100);
+      if (!ownerId || amountCents <= 0) return;
+      const id = `DEP-${1000 + state.contributions.length + 1}`;
+      const popName = captureFilePreview(document.getElementById('depositPopFile'), id);
+      state.contributions.push({ id, ownerId, month, date: `${state.currentCycle}-17`, amountCents, method: document.getElementById('depositMethod').value, ref: document.getElementById('depositRef').value.trim() || 'CAP-REF', source: 'Monthly Deposit', popName });
+      state.selectedMonth = month;
+      saveState(); closeModal('depositModal'); render(); showToast(`Deposited ${formatZAR(amountCents)} into capital pool`);
+    });
+
+    document.getElementById('profitOwner').addEventListener('change', updateProfitModalPreview);
+    document.getElementById('profitForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const ownerId = document.getElementById('profitOwner').value;
+      const action = document.getElementById('profitAction').value;
+      const amtCents = Math.round((parseFloat(document.getElementById('profitAmount').value) || 0) * 100);
+      const m = computeMetrics();
+      const ownMetrics = m.ownerTotals.find(o => o.id === ownerId);
+      const ownRecord = state.owners.find(o => o.id === ownerId);
+      if (!ownRecord || !ownMetrics || amtCents <= 0 || amtCents > ownMetrics.availableProfitCents) { showToast('Amount exceeds available earned profit'); return; }
+      if (action === 'withdraw') {
+        if (amtCents > m.availableLiquidityCents) { showToast('Insufficient pool cash'); return; }
+        ownRecord.profitWithdrawnCents = (ownRecord.profitWithdrawnCents || 0) + amtCents;
+        state.payouts.push({ id: `DIV-${state.payouts.length + 101}`, ownerId, date: `${state.currentCycle}-17`, amountCents: amtCents, ref: `DIV-${ownerId}` });
+        showToast(`Paid out ${formatZAR(amtCents)} dividend`);
+      } else {
+        ownRecord.profitReinvestedCents = (ownRecord.profitReinvestedCents || 0) + amtCents;
+        state.contributions.push({ id: `DEP-${1000 + state.contributions.length + 1}`, ownerId, month: state.currentCycle, date: `${state.currentCycle}-17`, amountCents: amtCents, method: 'Profit Reinvestment', ref: `REINV-${ownerId}`, source: 'Profit Reinvestment', popName: '' });
+        showToast(`Reinvested ${formatZAR(amtCents)} into equity`);
+      }
+      saveState(); closeModal('profitModal'); render();
+    });
+
+    document.getElementById('addOwnerForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const name = document.getElementById('newOwnerName').value.trim();
+      if (!name) return;
+      state.owners.push({ id: `OWN-0${state.owners.length + 1}`, name, role: document.getElementById('newOwnerRole').value, monthlyTargetCents: Math.round((parseFloat(document.getElementById('newOwnerTarget').value) || 5000) * 100), joined: `${state.currentCycle}-17`, profitWithdrawnCents: 0, profitReinvestedCents: 0 });
+      saveState(); closeModal('addOwnerModal'); e.target.reset(); render(); showToast(`Added ${name}`);
+    });
+
+    document.getElementById('addBorrowerForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const name = document.getElementById('newBorrowerName').value.trim();
+      if (!name) return;
+      const id = `BRW-${String(state.borrowers.length + 1).padStart(2, '0')}`;
+      const kycDocName = captureFilePreview(document.getElementById('newBorrowerKycFile'), id);
+      state.borrowers.push({ id, name, phone: document.getElementById('newBorrowerPhone').value.trim(), idLast4: document.getElementById('newBorrowerId').value.trim() || '0000', kycStatus: 'Pending', debiCheck: 'Pending', creditLimitCents: Math.round((parseFloat(document.getElementById('newBorrowerLimit').value) || 5000) * 100), trustScore: 75, kycDocName });
+      saveState(); closeModal('addBorrowerModal'); e.target.reset(); render(); showToast(`Registered ${name}`);
+    });
+
+    document.getElementById('repayLoanSelect').addEventListener('change', updateRepayLoanSummary);
+    document.getElementById('repayAmount').addEventListener('input', updateWaterfallPreview);
+    document.getElementById('fillHalfBtn').addEventListener('click', () => { const l = state.loans.find(x => x.id === document.getElementById('repayLoanSelect').value); if (l) { document.getElementById('repayAmount').value = (Math.round(loanRemainingCents(l) / 2) / 100).toFixed(2); updateWaterfallPreview(); } });
+    document.getElementById('fillFullBalanceBtn').addEventListener('click', () => { const l = state.loans.find(x => x.id === document.getElementById('repayLoanSelect').value); if (l) { document.getElementById('repayAmount').value = (loanRemainingCents(l) / 100).toFixed(2); updateWaterfallPreview(); } });
+
+    document.getElementById('repaymentForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const l = state.loans.find(x => x.id === document.getElementById('repayLoanSelect').value);
+      const payCents = Math.round((parseFloat(document.getElementById('repayAmount').value) || 0) * 100);
+      if (!l || payCents <= 0) return;
+      const w = calcWaterfall(l, payCents);
+      if (w.totalApplied <= 0) return;
+      l.accruedFeesCents -= w.fees; l.accruedInterestCents -= w.interest; l.principalRemainingCents -= w.principal;
+      l.totalFeesPaidCents += w.fees; l.totalInterestPaidCents += w.interest; l.totalPrincipalPaidCents += w.principal;
+      let rSched = w.totalApplied;
+      (l.schedule || []).forEach(s => { if (rSched <= 0 || s.status === 'Paid') return; const put = Math.min(rSched, Math.max(0, s.scheduledCents - s.paidCents)); s.paidCents += put; rSched -= put; s.status = s.paidCents >= s.scheduledCents ? 'Paid' : 'Partial'; });
+      if (loanRemainingCents(l) <= 0) { l.status = 'Settled'; l.daysOverdue = 0; l.nextDueDate = '—'; (l.schedule || []).forEach(s => { s.status = 'Paid'; }); }
+      else if (l.status === 'Overdue') { l.status = 'Active'; l.daysOverdue = 0; }
+      const repId = `REP-${300 + state.loans.reduce((s, x) => s + (x.repayments || []).length, 0) + 1}`;
+      const popName = captureFilePreview(document.getElementById('repayPopFile'), repId);
+      const rep = { id: repId, date: document.getElementById('repayDate').value || `${state.currentCycle}-17`, amountCents: w.totalApplied, feesCents: w.fees, interestCents: w.interest, principalCents: w.principal, method: document.getElementById('repayMethod').value, ref: document.getElementById('repayRef').value.trim() || 'REP-OK', popName };
+      l.repayments.push(rep);
+      saveState(); closeModal('repaymentModal'); render(); showDigitalReceipt(l, rep);
+    });
+
+    document.getElementById('loanBorrowerSelect').addEventListener('change', toggleNewBorrowerInline);
+    ['loanPrincipal', 'loanTerm', 'loanNetIncome', 'loanExpenses'].forEach(id => {
+      document.getElementById(id).addEventListener('input', updateLoanQuotePreview);
+      document.getElementById(id).addEventListener('change', updateLoanQuotePreview);
+    });
+    document.getElementById('loanForm').addEventListener('submit', e => {
+      e.preventDefault();
+      let borrowerId = document.getElementById('loanBorrowerSelect').value;
+      if (borrowerId === '__new__') {
+        const nName = document.getElementById('loanNewName').value.trim();
+        if (!nName) return;
+        borrowerId = `BRW-${String(state.borrowers.length + 1).padStart(2, '0')}`;
+        state.borrowers.push({ id: borrowerId, name: nName, phone: document.getElementById('loanNewPhone').value.trim() || '+27 82 000 0000', idLast4: '0000', kycStatus: 'Pending', debiCheck: 'Pending', creditLimitCents: 1000000, trustScore: 75, kycDocName: '' });
+      }
+      const pCents = Math.round((parseFloat(document.getElementById('loanPrincipal').value) || 0) * 100);
+      const term = Math.max(1, parseInt(document.getElementById('loanTerm').value, 10) || 1);
+      if (pCents <= 0 || pCents > computeMetrics().availableLiquidityCents) return;
+      const rate = state.settings.defaultMonthlyRatePct, srv = state.settings.monthlyServiceFeeCents, freq = state.settings.repaymentFrequency;
+      const initFee = calcNCAInitiationCents(pCents);
+      const m1Int = Math.round(pCents * (rate / 100));
+      const estInst = Math.ceil((pCents + initFee + (srv * term) + Math.round(pCents * (rate / 100) * ((term + 1) / 2))) / term);
+      const startDate = `${state.currentCycle}-17`;
+      const schedule = [];
+      for (let i = 1; i <= term; i++) schedule.push({ monthNum: i, dueDate: addPeriodToDate(startDate, i, freq), scheduledCents: estInst, paidCents: 0, status: 'Upcoming' });
+      state.loans.unshift({
+        id: `LN-2026-${String(state.loans.length + 1).padStart(2, '0')}`, borrowerId, disbursedDate: startDate, nextDueDate: schedule[0].dueDate,
+        termMonths: term, frequency: freq, monthlyRatePct: rate, originalPrincipalCents: pCents,
+        principalRemainingCents: pCents, accruedInterestCents: m1Int, accruedFeesCents: initFee + srv,
+        totalPrincipalPaidCents: 0, totalInterestPaidCents: 0, totalFeesPaidCents: 0, daysOverdue: 0, status: 'Active', schedule, repayments: [], accruals: []
+      });
+      saveState(); closeModal('loanModal'); render(); showToast(`Disbursed ${formatZAR(pCents)} (${freq})`);
+    });
+
+    document.getElementById('copyWaBtn').addEventListener('click', () => copyTextFallback(document.getElementById('waMessageText').value));
+    document.getElementById('copyReceiptBtn').addEventListener('click', () => copyTextFallback(lastReceiptText));
+    document.getElementById('downloadStatementBtn').addEventListener('click', () => {
+      const l = state.loans.find(x => x.id === currentDetailLoanId);
+      if (!l) return;
+      const b = getBorrower(l.borrowerId);
+      const lines = [
+        `${state.settings.businessName.toUpperCase()} (${state.settings.ncrNumber}) — STATEMENT ${l.id}`,
+        `Borrower: ${b.name} (${b.phone}) | Principal Left: ${formatZAR(l.principalRemainingCents)} | Total Remaining: ${formatZAR(loanRemainingCents(l))}`,
+        '', 'SCHEDULE:', ...(l.schedule || []).map(s => `  Period ${s.monthNum} (${s.dueDate}): ${formatZAR(s.scheduledCents)} | Paid ${formatZAR(s.paidCents)} | ${s.status}`)
+      ];
+      downloadTextFile(`${l.id}-statement.txt`, lines.join('\n'), 'text/plain;charset=utf-8;');
+    });
+
+    function populateAssignTargets() {
+      const kind = document.getElementById('assignTargetType').value;
+      const sel = document.getElementById('assignTargetSelect');
+      if (kind === 'owner') {
+        sel.innerHTML = state.owners.map(o => `<option value="${o.id}">${escapeHtml(o.name)} (${o.id})</option>`).join('');
+      } else {
+        const active = state.loans.filter(l => l.status !== 'Settled');
+        sel.innerHTML = active.map(l => `<option value="${l.id}">${escapeHtml(getBorrower(l.borrowerId).name)} (${l.id}) — Bal: ${formatZAR(loanRemainingCents(l))}</option>`).join('');
+      }
+    }
+    document.getElementById('assignTargetType').addEventListener('change', populateAssignTargets);
+    document.getElementById('assignForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const id = document.getElementById('assignDepositId').value;
+      const kind = document.getElementById('assignTargetType').value;
+      const targetId = document.getElementById('assignTargetSelect').value;
+      const u = (state.unmatchedDeposits || []).find(x => x.id === id);
+      if (!u || !targetId) return;
+      if (kind === 'owner') {
+        state.contributions.push({ id: `DEP-${1000 + state.contributions.length + 1}`, ownerId: targetId, month: state.currentCycle, date: u.date, amountCents: u.amountCents, method: `${u.bank} Matched`, ref: u.id, source: 'Monthly Deposit', popName: '' });
+      } else {
+        const l = state.loans.find(x => x.id === targetId);
+        if (l) {
+          const w = calcWaterfall(l, u.amountCents);
+          l.accruedFeesCents -= w.fees; l.accruedInterestCents -= w.interest; l.principalRemainingCents -= w.principal;
+          l.totalFeesPaidCents += w.fees; l.totalInterestPaidCents += w.interest; l.totalPrincipalPaidCents += w.principal;
+          if (loanRemainingCents(l) <= 0) { l.status = 'Settled'; l.daysOverdue = 0; l.nextDueDate = '—'; }
+          l.repayments.push({ id: `REP-${300 + state.loans.reduce((s, x) => s + (x.repayments || []).length, 0) + 1}`, date: u.date, amountCents: w.totalApplied, feesCents: w.fees, interestCents: w.interest, principalCents: w.principal, method: `${u.bank} Matched`, ref: u.id, popName: '' });
+        }
+      }
+      u.status = 'Matched';
+      saveState(); closeModal('assignModal'); render(); showToast(`Matched ${formatZAR(u.amountCents)} and posted to ledger`);
+    });
+
+    document.getElementById('reverseForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const targetId = document.getElementById('reverseEntryId').value;
+      const reason = document.getElementById('reverseReason').value.trim();
+      if (!targetId || !reason) return;
+      const entry = computeLedger().find(x => x.id === targetId);
+      if (!entry || entry.isReversed) return;
+      state.reversals = state.reversals || [];
+      state.reversals.push({
+        id: `REV-${state.reversals.length + 101}`,
+        targetId,
+        date: `${state.currentCycle}-17`,
+        party: entry.party,
+        deltaCents: -entry.deltaCents,
+        reason
+      });
+      // If reversing a loan repayment, restore loan balances cleanly
+      if (entry.type === 'Debtor Repayment') {
+        state.loans.forEach(l => {
+          const r = (l.repayments || []).find(x => x.id === targetId);
+          if (r) {
+            l.accruedFeesCents += r.feesCents;
+            l.accruedInterestCents += r.interestCents;
+            l.principalRemainingCents += r.principalCents;
+            l.totalFeesPaidCents = Math.max(0, l.totalFeesPaidCents - r.feesCents);
+            l.totalInterestPaidCents = Math.max(0, l.totalInterestPaidCents - r.interestCents);
+            l.totalPrincipalPaidCents = Math.max(0, l.totalPrincipalPaidCents - r.principalCents);
+            if (l.status === 'Settled' && loanRemainingCents(l) > 0) l.status = 'Active';
+          }
+        });
+      }
+      saveState(); closeModal('reverseModal'); render(); showToast(`Posted audit reversal for ${targetId}`);
+    });
+
+    function applyHashRoute() {
+      const h = (window.location.hash || '').replace('#', '').toLowerCase();
+      if (['overview', 'owners', 'borrowers', 'loans', 'unmatched', 'ledger', 'compliance', 'settings'].includes(h)) { state.portalRole = 'admin'; state.currentView = h; }
+      else if (h === 'owner-portal') state.portalRole = 'owner';
+      else if (h === 'debtor-portal') state.portalRole = 'debtor';
+    }
+    window.addEventListener('hashchange', () => { applyHashRoute(); render(); });
+    applyHashRoute();
+    render();
+  </script>
+  <script>
+    // PWA Service Worker Registration
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+    }
+
+    // Live Supabase Cloud Sync Bridge (activates automatically when config.js has URL + Key)
+    (function initCloudSync() {
+      const cfg = window.KULALEND_CONFIG || {};
+      if (!cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY) return;
+      const base = cfg.SUPABASE_URL.replace(/\/$/, '');
+      const headers = {
+        'apikey': cfg.SUPABASE_ANON_KEY,
+        'Authorization': 'Bearer ' + cfg.SUPABASE_ANON_KEY,
+        'Content-Type': 'application/json'
+      };
+      const wsId = cfg.WORKSPACE_ID || 'default-lender';
+
+      async function pullCloudState() {
+        try {
+          const res = await fetch(`${base}/rest/v1/workspaces?id=eq.${encodeURIComponent(wsId)}&select=state_json`, { headers });
+          if (!res.ok) return;
+          const rows = await res.json();
+          if (rows && rows[0] && rows[0].state_json) {
+            state = rows[0].state_json;
+            render();
+            showToast('Synced live data from Supabase Cloud');
+          }
+          // Also pull any new auto-detected unmatched_deposits from Gmail Bank Parser
+          const unmRes = await fetch(`${base}/rest/v1/unmatched_deposits?status=eq.Pending&order=created_at.desc`, { headers });
+          if (unmRes.ok) {
+            const unmRows = await unmRes.json();
+            if (Array.isArray(unmRows) && unmRows.length > 0) {
+              const existingIds = new Set((state.unmatchedDeposits || []).map(x => x.id));
+              let added = 0;
+              unmRows.forEach(r => {
+                if (!existingIds.has(r.external_id)) {
+                  state.unmatchedDeposits.unshift({
+                    id: r.external_id,
+                    date: (r.created_at || '').slice(0, 10) || state.currentCycle + '-17',
+                    bank: r.bank_sender || 'Bank Alert',
+                    amountCents: Number(r.amount_cents) || 0,
+                    rawRef: 'Auto-Imported',
+                    rawText: r.raw_text || '',
+                    status: 'Pending'
+                  });
+                  added++;
+                }
+              });
+              if (added > 0) { render(); showToast(`Pulled ${added} new bank deposit(s) from cloud`); }
+            }
+          }
+        } catch (e) {}
+      }
+
+      const origSave = saveState;
+      saveState = function() {
+        origSave();
+        fetch(`${base}/rest/v1/workspaces`, {
+          method: 'POST',
+          headers: { ...headers, 'Prefer': 'resolution=merge-duplicates' },
+          body: JSON.stringify({ id: wsId, state_json: state, updated_at: new Date().toISOString() })
+        }).catch(() => {});
+      };
+
+      window.addEventListener('load', pullCloudState);
+    })();
+  </script>
+</body>
+</html>

@@ -40,11 +40,11 @@ jobs:
 
       - name: Apply KulaLend OS Launcher Icons
         run: |
-          for dir in android/app/src/main/res/mipmap-*; do
+          for dir in android/app/src/main/res/mipmap-mdpi android/app/src/main/res/mipmap-hdpi android/app/src/main/res/mipmap-xhdpi android/app/src/main/res/mipmap-xxhdpi android/app/src/main/res/mipmap-xxxhdpi; do
             if [ -d "$dir" ]; then
-              cp icons/icon-512.png "$dir/ic_launcher.png" || true
-              cp icons/icon-512.png "$dir/ic_launcher_round.png" || true
-              cp icons/icon-512.png "$dir/ic_launcher_foreground.png" || true
+              cp icons/icon-512.png "$dir/ic_launcher.png"
+              cp icons/icon-512.png "$dir/ic_launcher_round.png"
+              cp icons/icon-512.png "$dir/ic_launcher_foreground.png"
             fi
           done
 

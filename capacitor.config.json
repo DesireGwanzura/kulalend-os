@@ -3,7 +3,9 @@
   "appName": "KulaLend OS",
   "webDir": "www",
   "server": {
-    "androidScheme": "https"
+    "url": "https://kulalend-os.netlify.app",
+    "androidScheme": "https",
+    "errorPath": "offline.html"
   },
   "android": {
     "allowMixedContent": false,

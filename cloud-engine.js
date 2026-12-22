@@ -6,9 +6,10 @@
   'use strict';
 
   const isNativeApp = Boolean(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
+  const isLocalCapacitor = isNativeApp && window.location.hostname === 'localhost';
 
   if ('serviceWorker' in navigator) {
-    if (isNativeApp) {
+    if (isLocalCapacitor) {
       navigator.serviceWorker.getRegistrations().then(regs => regs.forEach(r => r.unregister())).catch(() => {});
     } else {
       window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
@@ -1193,7 +1194,7 @@
     const btn = document.getElementById('forgotPasswordBtn');
     btn.disabled = true;
     try {
-      const recoverPayload = isNativeApp ? { email } : { email, redirect_to: window.location.origin };
+      const recoverPayload = isLocalCapacitor ? { email } : { email, redirect_to: window.location.origin };
       await authRequest('/auth/v1/recover', recoverPayload, false);
       showAuthAlert(`Password reset link sent to ${email}. Check your inbox.`, 'success');
     } catch (err) {

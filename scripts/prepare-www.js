@@ -7,7 +7,7 @@ const www = path.join(root, 'www');
 fs.rmSync(www, { recursive: true, force: true });
 fs.mkdirSync(www, { recursive: true });
 
-const files = ['index.html', 'cloud-engine.js', 'config.js', 'manifest.json', 'sw.js', 'icon.svg'];
+const files = ['index.html', 'cloud-engine.js', 'config.js', 'manifest.json', 'sw.js', 'icon.svg', 'offline.html'];
 for (const file of files) {
   const src = path.join(root, file);
   if (fs.existsSync(src)) {

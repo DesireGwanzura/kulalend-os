@@ -2,6 +2,8 @@ name: Build KulaLend OS Android APK
 
 on:
   push:
+    branches: [ main, "ecosystem/**" ]
+  pull_request:
     branches: [ main ]
   workflow_dispatch:
 
@@ -27,8 +29,8 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
-        with:
-          packages: 'platform-tools platforms;android-34 build-tools;34.0.0'
+      - name: Install Android SDK packages
+        run: sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
 
       - name: Persist debug keystore across CI runs for seamless APK updates
         uses: actions/cache@v4

@@ -317,3 +317,28 @@ CREATE POLICY "kulalend_docs_delete_admin" ON storage.objects
     AND (storage.foldername(name))[1] ~ '^[0-9a-fA-F-]{36}$'
     AND public.is_project_admin(((storage.foldername(name))[1])::uuid)
   );
+
+-- 10. Server-Side Guard: Prevent non-admin members from altering project metadata
+CREATE OR REPLACE FUNCTION public.guard_project_metadata_update()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  IF auth.uid() IS NOT NULL AND NOT public.is_project_admin(OLD.id) THEN
+    IF NEW.name IS DISTINCT FROM OLD.name
+       OR NEW.mode IS DISTINCT FROM OLD.mode
+       OR NEW.join_code IS DISTINCT FROM OLD.join_code
+       OR NEW.created_by IS DISTINCT FROM OLD.created_by THEN
+      RAISE EXCEPTION 'Only project owners or admins can modify project metadata';
+    END IF;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_guard_project_metadata ON public.projects;
+CREATE TRIGGER trg_guard_project_metadata
+  BEFORE UPDATE ON public.projects
+  FOR EACH ROW EXECUTE FUNCTION public.guard_project_metadata_update();

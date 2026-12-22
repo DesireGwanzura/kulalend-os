@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kulalend-os-v4';
+const CACHE_NAME = 'kulalend-os-v5';
 const ASSETS = ['./', './index.html', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', e => {

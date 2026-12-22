@@ -392,6 +392,23 @@
     .goal-bar-fill { height: 100%; background: linear-gradient(90deg, #34d399, #10b981); border-radius: 99px; transition: width 0.3s ease; }
     @media (max-width: 560px) { .mode-grid { grid-template-columns: 1fr; } }
 
+  
+    /* Joint Collaboration: Sync Pill & Approvals */
+    .sync-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 11px; font-weight: 600; color: var(--emerald);
+      background: var(--emerald-bg); border: 1px solid var(--emerald-border);
+      padding: 4px 10px; border-radius: 99px; cursor: pointer;
+    }
+    .sync-pill.syncing { color: var(--amber); background: var(--amber-bg); border-color: #fde68a; }
+    .approval-card {
+      padding: 13px 15px; border-radius: 12px; border: 1px solid var(--border);
+      background: #ffffff; display: flex; flex-wrap: wrap; align-items: center;
+      justify-content: space-between; gap: 12px;
+    }
+    .approval-card.pending { border-color: #fde68a; background: #fffbeb; }
+    .approval-card.approved { border-color: var(--emerald-border); background: var(--emerald-bg); }
+
   </style>
   <link rel="manifest" href="manifest.json" />
   <script src="config.js"></script>
@@ -501,6 +518,11 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
           <span id="navOwnersLabel">Owners &amp; Profits</span>
         </button>
+        <button type="button" data-view="approvals" class="nav-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          <span>Joint Approvals</span>
+          <span id="navApprovalsBadge" class="nav-badge" style="display:none;background:rgba(245,158,11,0.22);color:#fcd34d;">0</span>
+        </button>
         <button type="button" data-view="borrowers" data-lending-only="true" class="nav-btn">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
           <span>Borrower Profiles</span>
@@ -556,6 +578,7 @@
           <p id="pageSubtitle">Capital pool, compound loan book, owner profit share, and collections</p>
         </div>
         <div class="topbar-right">
+          <button id="syncNowBtn" type="button" class="sync-pill" title="Click to sync latest changes from group members">&#8635; Live Sync</button>
           <div class="role-switcher" role="group" aria-label="Portal View">
             <button type="button" data-role="admin" class="role-btn active">Admin</button>
             <button type="button" data-role="owner" id="roleOwnerBtn" class="role-btn">Owner Portal</button>
@@ -1199,6 +1222,51 @@
         <div class="modal-foot">
           <button type="button" data-close-modal="savingsPayoutModal" class="btn btn-outline">Cancel</button>
           <button type="submit" class="btn btn-dark">Confirm Payout</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+
+  <!-- 15. New Joint Payout / Expense Proposal Modal -->
+  <div id="proposalModal" class="modal-overlay">
+    <div class="modal-box">
+      <div class="modal-head">
+        <div>
+          <h2>New Joint Group Proposal</h2>
+          <p>Request group approval before funds leave the shared pool</p>
+        </div>
+        <button type="button" data-close-modal="proposalModal" class="modal-close">&times;</button>
+      </div>
+      <form id="proposalForm">
+        <div class="modal-body">
+          <div class="field">
+            <label for="propType">Proposal Type</label>
+            <select id="propType">
+              <option value="Member Payout">Member Payout / Stokvel Turn</option>
+              <option value="Group Expense">Shared Group Purchase / Expense</option>
+              <option value="Dividend Distribution">Owner Profit Dividend</option>
+              <option value="Rule Change">Pool Rule / Target Change</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label for="propRecipient">Recipient / Member</label>
+              <select id="propRecipient"></select>
+            </div>
+            <div class="field">
+              <label for="propAmount">Amount (ZAR)</label>
+              <input id="propAmount" type="number" min="0" step="10" value="2000" required />
+            </div>
+          </div>
+          <div class="field">
+            <label for="propReason">Reason / Notes for Members</label>
+            <textarea id="propReason" rows="3" required placeholder="e.g. December stokvel payout turn for Sipho or bulk grocery purchase"></textarea>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button type="button" data-close-modal="proposalModal" class="btn btn-outline">Cancel</button>
+          <button type="submit" class="btn btn-primary">Submit for Group Vote</button>
         </div>
       </form>
     </div>
@@ -2707,6 +2775,7 @@
     });
 
     function populateAssignTargets() {
+      if (typeof isSavingsOnly === 'function' && isSavingsOnly()) { document.getElementById('assignTargetType').value = 'owner'; }
       const kind = document.getElementById('assignTargetType').value;
       const sel = document.getElementById('assignTargetSelect');
       if (kind === 'owner') {
@@ -2737,6 +2806,22 @@
         }
       }
       u.status = 'Matched';
+      if (u.fromCloud && window.KULALEND_CONFIG && window.KULALEND_CONFIG.SUPABASE_URL) {
+        try {
+          const sObj = JSON.parse(localStorage.getItem('kulalend_auth_session_v2') || 'null');
+          if (sObj && sObj.access_token) {
+            fetch(`${window.KULALEND_CONFIG.SUPABASE_URL.replace(/\/$/, '')}/rest/v1/unmatched_deposits?external_id=eq.${encodeURIComponent(u.id)}`, {
+              method: 'PATCH',
+              headers: {
+                'apikey': window.KULALEND_CONFIG.SUPABASE_ANON_KEY,
+                'Authorization': 'Bearer ' + sObj.access_token,
+                'Content-Type': 'application/json'
+              },
+              body: JSON.stringify({ status: 'Matched' })
+            }).catch(() => {});
+          }
+        } catch (err) {}
+      }
       saveState(); closeModal('assignModal'); render(); showToast(`Matched ${formatZAR(u.amountCents)} and posted to ledger`);
     });
 
@@ -3595,5 +3680,345 @@
       });
     })();
   </script>
+  <script>
+    // =========================================================================
+    // KulaLend OS v2.1 — Joint Collaboration, Group Approvals & Live Auto-Sync
+    // =========================================================================
+    (function initJointCollaboration() {
+      const cfg = window.KULALEND_CONFIG || {};
+      const hasCloud = Boolean(cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY);
+      const base = (cfg.SUPABASE_URL || '').replace(/\/$/, '');
+      const apiKey = cfg.SUPABASE_ANON_KEY || '';
+      const AUTH_STORAGE_KEY = 'kulalend_auth_session_v2';
+      const ACTIVE_PROJ_KEY = 'kulalend_active_project_id_v2';
+
+      let lastRemoteUpdatedAt = '';
+      let isSyncing = false;
+
+      function getCurrentUser() {
+        try {
+          const s = JSON.parse(localStorage.getItem(AUTH_STORAGE_KEY) || 'null');
+          if (s && s.user) {
+            return {
+              id: s.user.id,
+              email: s.user.email || '',
+              name: (s.user.user_metadata && s.user.user_metadata.full_name) || (s.user.email ? s.user.email.split('@')[0] : 'Member'),
+              token: s.access_token || ''
+            };
+          }
+        } catch (e) {}
+        return { id: 'local-user', email: 'local@device', name: (state.owners && state.owners[0] && state.owners[0].name) || 'Admin', token: '' };
+      }
+
+      function ensureJointFields() {
+        if (!Array.isArray(state.proposals)) state.proposals = [];
+        if (state.settings && typeof state.settings.approvalQuorumPct !== 'number') {
+          state.settings.approvalQuorumPct = 51;
+        }
+      }
+
+      // 1. Add 'approvals' view to VIEW_META and render()
+      VIEW_META.approvals = {
+        title: 'Joint Approvals & Group Voting',
+        sub: 'Propose payouts or shared expenses and require group member sign-off before funds move'
+      };
+
+      function renderApprovals() {
+        ensureJointFields();
+        const me = getCurrentUser();
+        const totalVoters = Math.max(1, state.owners.length);
+        const quorumNeeded = Math.max(1, Math.ceil((totalVoters * (state.settings.approvalQuorumPct || 51)) / 100));
+        const pending = state.proposals.filter(p => p.status === 'Pending');
+        const history = state.proposals.filter(p => p.status !== 'Pending');
+
+        return `
+          <section class="card card-pad" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
+            <div>
+              <h2 class="card-title">Joint Governance &amp; Payout Approvals</h2>
+              <p class="card-sub">Current quorum: <strong>${quorumNeeded} of ${totalVoters} member(s)</strong> (${state.settings.approvalQuorumPct || 51}%) must approve before execution.</p>
+            </div>
+            <button id="openProposalModalBtn" type="button" class="btn btn-primary">+ New Group Proposal</button>
+          </section>
+
+          <section class="card card-pad">
+            <h2 class="card-title" style="margin-bottom:10px;">Pending Votes (${pending.length})</h2>
+            <div style="display:flex;flex-direction:column;gap:10px;">
+              ${pending.length === 0 ? `<div class="soft-box" style="text-align:center;color:var(--muted);padding:22px;">No pending proposals. Click <strong>+ New Group Proposal</strong> to request a joint payout or group expense.</div>` : pending.map(p => {
+                const approves = (p.votes || []).filter(v => v.choice === 'approve');
+                const rejects = (p.votes || []).filter(v => v.choice === 'reject');
+                const myVote = (p.votes || []).find(v => v.userId === me.id || (me.email && v.email === me.email));
+                const readyToExecute = approves.length >= quorumNeeded;
+                return `
+                  <div class="approval-card ${readyToExecute ? 'approved' : 'pending'}">
+                    <div style="flex:1;min-width:240px;">
+                      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                        <span class="badge ${readyToExecute ? 'badge-emerald' : 'badge-amber'}">${escapeHtml(p.type)}</span>
+                        <strong style="font-size:14.5px;" class="tabular">${formatZAR(p.amountCents)}</strong>
+                        <span style="font-size:12.5px;color:var(--text);">→ ${escapeHtml(p.recipientName)}</span>
+                      </div>
+                      <div style="font-size:12.5px;color:#334155;margin-top:5px;">${escapeHtml(p.reason)}</div>
+                      <div style="font-size:11.5px;color:var(--muted);margin-top:4px;">
+                        Proposed by <strong>${escapeHtml(p.proposedBy)}</strong> on ${p.date} ·
+                        Votes: <strong style="color:var(--emerald);">${approves.length} Approve</strong> / <strong style="color:var(--rose);">${rejects.length} Reject</strong>
+                        (Need ${quorumNeeded})
+                      </div>
+                    </div>
+                    <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center;">
+                      ${!myVote ? `
+                        <button type="button" data-vote-id="${p.id}" data-vote-choice="approve" class="btn btn-primary btn-sm">Approve</button>
+                        <button type="button" data-vote-id="${p.id}" data-vote-choice="reject" class="btn btn-outline btn-sm" style="color:var(--rose);border-color:#fecdd3;">Reject</button>
+                      ` : `<span class="badge badge-slate">You voted: ${escapeHtml(myVote.choice)}</span>`}
+                      ${readyToExecute ? `<button type="button" data-exec-proposal="${p.id}" class="btn btn-dark btn-sm">Execute Payout</button>` : ''}
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-header"><div><h2 class="card-title">Completed &amp; Rejected Proposals</h2><p class="card-sub">Full audit history of group decisions</p></div></div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Date</th><th>Type &amp; Recipient</th><th>Reason &amp; Approvers</th><th class="text-right">Amount</th><th>Status</th></tr></thead>
+                <tbody>
+                  ${history.length === 0 ? `<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:24px;">No completed proposals yet.</td></tr>` : history.map(p => {
+                    const approvers = (p.votes || []).filter(v => v.choice === 'approve').map(v => v.name).join(', ') || '—';
+                    return `<tr>
+                      <td class="tabular">${p.date}</td>
+                      <td><div style="font-weight:700;">${escapeHtml(p.type)}</div><div style="font-size:11.5px;color:var(--muted);">${escapeHtml(p.recipientName)}</div></td>
+                      <td><div>${escapeHtml(p.reason)}</div><div style="font-size:11px;color:var(--muted);">Approved by: ${escapeHtml(approvers)}</div></td>
+                      <td class="text-right tabular" style="font-weight:700;">${formatZAR(p.amountCents)}</td>
+                      <td><span class="badge ${p.status === 'Executed' ? 'badge-emerald' : 'badge-rose'}">${escapeHtml(p.status)}</span></td>
+                    </tr>`;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        `;
+      }
+
+      const _prevRender = render;
+      render = function() {
+        ensureJointFields();
+        _prevRender();
+        const badge = document.getElementById('navApprovalsBadge');
+        const pCount = state.proposals.filter(p => p.status === 'Pending').length;
+        if (badge) { badge.textContent = pCount; badge.style.display = pCount > 0 ? 'inline-block' : 'none'; }
+        if (state.portalRole === 'admin' && state.currentView === 'approvals') {
+          document.getElementById('pageTitle').textContent = VIEW_META.approvals.title;
+          document.getElementById('pageSubtitle').textContent = VIEW_META.approvals.sub;
+          document.getElementById('mainContent').innerHTML = renderApprovals();
+          bindApprovalEvents();
+        }
+      };
+
+      function openProposalModal() {
+        const sel = document.getElementById('propRecipient');
+        sel.innerHTML = state.owners.map(o => `<option value="${o.id}">${escapeHtml(o.name)} (${escapeHtml(o.role)})</option>`).join('') +
+          `<option value="__group__">External / Shared Group Expense</option>`;
+        document.getElementById('propReason').value = '';
+        openModal('proposalModal');
+      }
+
+      function bindApprovalEvents() {
+        const btn = document.getElementById('openProposalModalBtn');
+        if (btn) btn.addEventListener('click', openProposalModal);
+
+        document.querySelectorAll('[data-vote-id]').forEach(b => b.addEventListener('click', () => {
+          const prop = state.proposals.find(x => x.id === b.dataset.voteId);
+          if (!prop) return;
+          const me = getCurrentUser();
+          prop.votes = prop.votes || [];
+          if (prop.votes.some(v => v.userId === me.id || (me.email && v.email === me.email))) return;
+          prop.votes.push({ userId: me.id, email: me.email, name: me.name, choice: b.dataset.voteChoice, at: new Date().toISOString() });
+          const rejects = prop.votes.filter(v => v.choice === 'reject').length;
+          if (rejects > Math.floor(state.owners.length / 2)) prop.status = 'Rejected';
+          saveState(); render();
+          showToast(`Recorded your "${b.dataset.voteChoice}" vote`);
+        }));
+
+        document.querySelectorAll('[data-exec-proposal]').forEach(b => b.addEventListener('click', () => {
+          const prop = state.proposals.find(x => x.id === b.dataset.execProposal);
+          if (!prop || prop.status !== 'Pending') return;
+          const m = computeMetrics();
+          if (prop.amountCents > 0 && prop.type !== 'Rule Change') {
+            if (prop.amountCents > m.availableLiquidityCents) {
+              showToast('Insufficient pool cash to execute this payout');
+              return;
+            }
+            const approvers = (prop.votes || []).filter(v => v.choice === 'approve').map(v => v.name).join(', ');
+            state.payouts = state.payouts || [];
+            state.payouts.push({
+              id: `PAY-${state.payouts.length + 101}`,
+              ownerId: prop.recipientId === '__group__' ? (state.owners[0] ? state.owners[0].id : 'OWN-01') : prop.recipientId,
+              date: new Date().toISOString().slice(0, 10),
+              amountCents: prop.amountCents,
+              ref: `${prop.id} (Approved: ${approvers})`
+            });
+          }
+          prop.status = 'Executed';
+          saveState(); render();
+          showToast(`Executed ${prop.type} (${formatZAR(prop.amountCents)}) & posted to ledger`);
+        }));
+      }
+
+      document.getElementById('proposalForm').addEventListener('submit', e => {
+        e.preventDefault();
+        ensureJointFields();
+        const me = getCurrentUser();
+        const recId = document.getElementById('propRecipient').value;
+        const recOwner = state.owners.find(o => o.id === recId);
+        const amtCents = Math.round((parseFloat(document.getElementById('propAmount').value) || 0) * 100);
+        const prop = {
+          id: `PROP-${state.proposals.length + 101}`,
+          date: new Date().toISOString().slice(0, 10),
+          type: document.getElementById('propType').value,
+          recipientId: recId,
+          recipientName: recOwner ? recOwner.name : 'Shared Group Expense',
+          amountCents: amtCents,
+          reason: document.getElementById('propReason').value.trim(),
+          proposedBy: me.name,
+          status: 'Pending',
+          votes: [{ userId: me.id, email: me.email, name: me.name, choice: 'approve', at: new Date().toISOString() }]
+        };
+        state.proposals.unshift(prop);
+        saveState(); closeModal('proposalModal'); render();
+        showToast(`Proposal ${prop.id} submitted for group vote`);
+      });
+
+      // 2. Auto-Sync Joined Cloud Members into state.owners + Match Current User in Member Portal
+      async function syncProjectRosterAndCloud(showFeedback) {
+        if (!hasCloud || isSyncing) return;
+        const me = getCurrentUser();
+        const projId = localStorage.getItem(ACTIVE_PROJ_KEY);
+        if (!me.token || !projId) return;
+
+        isSyncing = true;
+        const pill = document.getElementById('syncNowBtn');
+        if (pill) { pill.classList.add('syncing'); pill.textContent = '↻ Syncing...'; }
+
+        try {
+          const headers = { 'apikey': apiKey, 'Authorization': 'Bearer ' + me.token, 'Content-Type': 'application/json' };
+
+          // A. Pull latest project state if another member updated it
+          const pRes = await fetch(`${base}/rest/v1/projects?id=eq.${encodeURIComponent(projId)}&select=id,name,mode,updated_at,state_json`, { headers });
+          if (pRes.ok) {
+            const pRows = await pRes.json();
+            if (pRows && pRows[0]) {
+              const remote = pRows[0];
+              if (remote.updated_at && remote.updated_at !== lastRemoteUpdatedAt) {
+                const hadPrev = Boolean(lastRemoteUpdatedAt);
+                lastRemoteUpdatedAt = remote.updated_at;
+                if (hadPrev && remote.state_json && Array.isArray(remote.state_json.owners)) {
+                  state = remote.state_json;
+                  state.projectMode = remote.mode || state.projectMode;
+                  render();
+                  showToast('Synced latest update from your group');
+                }
+              }
+            }
+          }
+
+          // B. Auto-link all authenticated project_members into state.owners so joined users appear in the pool immediately
+          const mRes = await fetch(`${base}/rest/v1/project_members?project_id=eq.${encodeURIComponent(projId)}&select=*&order=joined_at.asc`, { headers });
+          if (mRes.ok) {
+            const members = await mRes.json();
+            if (Array.isArray(members) && members.length > 0) {
+              let rosterChanged = false;
+              const defaultTarget = (state.owners[0] && state.owners[0].monthlyTargetCents) || 200000;
+              members.forEach(mem => {
+                const memEmail = (mem.email || '').toLowerCase();
+                const memName = mem.full_name || (mem.email ? mem.email.split('@')[0] : 'Member');
+                let existing = state.owners.find(o =>
+                  (o.userId && o.userId === mem.user_id) ||
+                  (o.email && memEmail && o.email.toLowerCase() === memEmail) ||
+                  o.name.toLowerCase() === memName.toLowerCase()
+                );
+                if (!existing) {
+                  const newId = `OWN-${String(state.owners.length + 1).padStart(2, '0')}`;
+                  state.owners.push({
+                    id: newId,
+                    userId: mem.user_id,
+                    email: mem.email || '',
+                    name: memName,
+                    role: mem.role === 'owner' ? 'Group Admin' : (mem.role === 'admin' ? 'Co-Admin' : 'Group Member'),
+                    monthlyTargetCents: defaultTarget,
+                    joined: (mem.joined_at || new Date().toISOString()).slice(0, 10),
+                    profitWithdrawnCents: 0,
+                    profitReinvestedCents: 0
+                  });
+                  rosterChanged = true;
+                } else if (!existing.userId) {
+                  existing.userId = mem.user_id;
+                  existing.email = mem.email || existing.email || '';
+                  rosterChanged = true;
+                }
+              });
+
+              // Auto-select current signed-in user in Member/Owner Portal
+              const myOwner = state.owners.find(o => o.userId === me.id || (o.email && me.email && o.email.toLowerCase() === me.email.toLowerCase()));
+              if (myOwner && state.activeOwnerPortalId !== myOwner.id) {
+                state.activeOwnerPortalId = myOwner.id;
+              }
+
+              if (rosterChanged) {
+                saveState();
+                render();
+                showToast('Synced joined group members into pool roster');
+              }
+            }
+          }
+          // C. Pull newly detected bank-alert deposits for this project from Supabase
+          const uRes = await fetch(`${base}/rest/v1/unmatched_deposits?project_id=eq.${encodeURIComponent(projId)}&status=eq.Pending&order=created_at.desc`, { headers });
+          if (uRes.ok) {
+            const uRows = await uRes.json();
+            if (Array.isArray(uRows) && uRows.length > 0) {
+              state.unmatchedDeposits = state.unmatchedDeposits || [];
+              const existingIds = new Set(state.unmatchedDeposits.map(x => x.id));
+              let addedCount = 0;
+              uRows.forEach(r => {
+                if (!existingIds.has(r.external_id)) {
+                  state.unmatchedDeposits.unshift({
+                    id: r.external_id,
+                    date: (r.created_at || new Date().toISOString()).slice(0, 10),
+                    bank: r.bank_sender || 'Bank Alert',
+                    amountCents: Number(r.amount_cents) || 0,
+                    rawRef: 'Auto-Detected',
+                    rawText: r.raw_text || '',
+                    status: 'Pending',
+                    fromCloud: true
+                  });
+                  addedCount++;
+                }
+              });
+              if (addedCount > 0) {
+                saveState();
+                render();
+                showToast(`Detected ${addedCount} new bank deposit(s) automatically!`);
+              }
+            }
+          }
+
+          if (showFeedback) showToast('Workspace is up to date with group');
+        } catch (e) {
+        } finally {
+          isSyncing = false;
+          if (pill) { pill.classList.remove('syncing'); pill.textContent = '↻ Live Sync'; }
+        }
+      }
+
+      const syncBtn = document.getElementById('syncNowBtn');
+      if (syncBtn) syncBtn.addEventListener('click', () => syncProjectRosterAndCloud(true));
+
+      // Background live polling every 15 seconds while tab is visible
+      setInterval(() => {
+        if (document.visibilityState === 'visible') syncProjectRosterAndCloud(false);
+      }, 15000);
+      window.addEventListener('load', () => setTimeout(() => syncProjectRosterAndCloud(false), 1800));
+    })();
+  </script>
+
 </body>
 </html>

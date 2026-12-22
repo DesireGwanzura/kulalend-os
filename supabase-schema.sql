@@ -281,14 +281,34 @@ CREATE POLICY "project_members_delete_admin" ON public.project_members
 
 -- Unmatched Deposits & Ledger Entries: isolated by project_id
 DROP POLICY IF EXISTS "unmatched_tenant_access" ON public.unmatched_deposits;
-CREATE POLICY "unmatched_tenant_access" ON public.unmatched_deposits
-  FOR ALL USING (public.is_project_member(project_id))
-  WITH CHECK (public.is_project_member(project_id));
+DROP POLICY IF EXISTS "unmatched_select_member" ON public.unmatched_deposits;
+CREATE POLICY "unmatched_select_member" ON public.unmatched_deposits
+  FOR SELECT USING (public.is_project_member(project_id));
+DROP POLICY IF EXISTS "unmatched_insert_admin" ON public.unmatched_deposits;
+CREATE POLICY "unmatched_insert_admin" ON public.unmatched_deposits
+  FOR INSERT WITH CHECK (public.is_project_admin(project_id));
+DROP POLICY IF EXISTS "unmatched_update_admin" ON public.unmatched_deposits;
+CREATE POLICY "unmatched_update_admin" ON public.unmatched_deposits
+  FOR UPDATE USING (public.is_project_admin(project_id))
+  WITH CHECK (public.is_project_admin(project_id));
+DROP POLICY IF EXISTS "unmatched_delete_admin" ON public.unmatched_deposits;
+CREATE POLICY "unmatched_delete_admin" ON public.unmatched_deposits
+  FOR DELETE USING (public.is_project_admin(project_id));
 
 DROP POLICY IF EXISTS "ledger_tenant_access" ON public.ledger_entries;
-CREATE POLICY "ledger_tenant_access" ON public.ledger_entries
-  FOR ALL USING (public.is_project_member(project_id))
-  WITH CHECK (public.is_project_member(project_id));
+DROP POLICY IF EXISTS "ledger_select_member" ON public.ledger_entries;
+CREATE POLICY "ledger_select_member" ON public.ledger_entries
+  FOR SELECT USING (public.is_project_member(project_id));
+DROP POLICY IF EXISTS "ledger_insert_admin" ON public.ledger_entries;
+CREATE POLICY "ledger_insert_admin" ON public.ledger_entries
+  FOR INSERT WITH CHECK (public.is_project_admin(project_id));
+DROP POLICY IF EXISTS "ledger_update_admin" ON public.ledger_entries;
+CREATE POLICY "ledger_update_admin" ON public.ledger_entries
+  FOR UPDATE USING (public.is_project_admin(project_id))
+  WITH CHECK (public.is_project_admin(project_id));
+DROP POLICY IF EXISTS "ledger_delete_admin" ON public.ledger_entries;
+CREATE POLICY "ledger_delete_admin" ON public.ledger_entries
+  FOR DELETE USING (public.is_project_admin(project_id));
 
 -- 9. Private Storage Bucket RLS Policies (Tenant-Scoped by <project_id>/... folder)
 DROP POLICY IF EXISTS "kulalend_docs_select_member" ON storage.objects;

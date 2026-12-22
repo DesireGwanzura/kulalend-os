@@ -59,6 +59,9 @@ jobs:
       - name: Install Capacitor dependencies
         run: npm ci
 
+      - name: Run application tests before packaging
+        run: npm test
+
       - name: Prepare web bundle (www/)
         run: npm run prepare:www
 

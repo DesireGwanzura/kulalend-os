@@ -37,7 +37,6 @@
   // Expose minimal read-only helpers for debugging / tests
   window.KulaCloud = {
     getRole: () => activeUserRole,
-    setRoleForTest: (r) => { activeUserRole = r; render(); },
     isAdmin: () => isAdminRole(),
     getActiveProject: () => activeProject
   };

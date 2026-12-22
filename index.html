@@ -2497,11 +2497,10 @@
       const cfg = window.KULALEND_CONFIG || {};
       if (!cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY) return;
       const base = cfg.SUPABASE_URL.replace(/\/$/, '');
-      const headers = {
-        'apikey': cfg.SUPABASE_ANON_KEY,
-        'Authorization': 'Bearer ' + cfg.SUPABASE_ANON_KEY,
-        'Content-Type': 'application/json'
-      };
+      const key = cfg.SUPABASE_ANON_KEY;
+      const headers = key.startsWith('sb_')
+        ? { 'apikey': key, 'Content-Type': 'application/json' }
+        : { 'apikey': key, 'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json' };
       const wsId = cfg.WORKSPACE_ID || 'default-lender';
 
       async function pullCloudState() {
@@ -2513,6 +2512,12 @@
             state = rows[0].state_json;
             render();
             showToast('Synced live data from Supabase Cloud');
+          } else if (Array.isArray(rows) && rows.length === 0) {
+            fetch(`${base}/rest/v1/workspaces`, {
+              method: 'POST',
+              headers: { ...headers, 'Prefer': 'resolution=merge-duplicates' },
+              body: JSON.stringify({ id: wsId, state_json: state, updated_at: new Date().toISOString() })
+            }).then(r => { if (r.ok) showToast('Connected to Supabase Cloud'); }).catch(() => {});
           }
           // Also pull any new auto-detected unmatched_deposits from Gmail Bank Parser
           const unmRes = await fetch(`${base}/rest/v1/unmatched_deposits?status=eq.Pending&order=created_at.desc`, { headers });

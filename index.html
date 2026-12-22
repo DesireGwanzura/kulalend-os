@@ -447,6 +447,9 @@
           <input id="authPassword" type="password" required minlength="6" placeholder="At least 6 characters" />
         </div>
         <button id="authSubmitBtn" type="submit" class="btn btn-primary" style="width:100%;padding:11px;font-size:13.5px;margin-top:4px;">Sign In to Workspace</button>
+        <div style="text-align:right;margin-top:-4px;">
+          <button id="forgotPasswordBtn" type="button" style="border:none;background:transparent;color:var(--sky);font-size:12px;font-weight:600;padding:2px 0;">Forgot password?</button>
+        </div>
       </form>
 
       <div id="authOfflineWrap" style="margin-top:14px;text-align:center;border-top:1px solid var(--border);padding-top:12px;">
@@ -560,7 +563,7 @@
         
         <div id="sidebarUserCard" class="user-footer-card" style="display:none;">
           <div class="user-footer-meta">
-            <div id="sidebarUserName" class="user-footer-name">User</div>
+            <div style="display:flex;align-items:center;gap:6px;"><div id="sidebarUserName" class="user-footer-name">User</div><span id="sidebarRoleBadge" class="badge badge-emerald" style="font-size:9.5px;padding:1px 6px;">Owner</span></div>
             <div id="sidebarUserEmail" class="user-footer-email">email@example.com</div>
           </div>
           <button id="signOutBtn" type="button" class="btn btn-outline btn-sm" style="padding:4px 8px;font-size:10.5px;background:transparent;color:#cbd5e1;border-color:#334155;">Sign Out</button>
@@ -3494,9 +3497,23 @@
           activeProject.state_json = state;
           activeProject.name = payload.name;
           updateProjectSwitcherUI();
-          dbFetch(`/rest/v1/projects?id=eq.${encodeURIComponent(activeProject.id)}`, {
+          const lockClause = activeProject.updated_at ? `&updated_at=eq.${encodeURIComponent(activeProject.updated_at)}` : '';
+          dbFetch(`/rest/v1/projects?id=eq.${encodeURIComponent(activeProject.id)}${lockClause}`, {
             method: 'PATCH',
+            headers: { 'Prefer': 'return=representation' },
             body: JSON.stringify(payload)
+          }).then(rows => {
+            if (Array.isArray(rows) && rows[0] && rows[0].updated_at) {
+              activeProject.updated_at = rows[0].updated_at;
+            } else if (Array.isArray(rows) && rows.length === 0 && lockClause) {
+              // Another member updated this project simultaneously — pull latest to prevent silent overwrite
+              dbFetch(`/rest/v1/projects?id=eq.${encodeURIComponent(activeProject.id)}&select=*`).then(latest => {
+                if (Array.isArray(latest) && latest[0]) {
+                  selectProject(latest[0]);
+                  showToast('Synced newer update from a group member (conflict prevented)');
+                }
+              }).catch(() => {});
+            }
           }).catch(() => {});
         }, 450);
       };
@@ -4017,6 +4034,319 @@
         if (document.visibilityState === 'visible') syncProjectRosterAndCloud(false);
       }, 15000);
       window.addEventListener('load', () => setTimeout(() => syncProjectRosterAndCloud(false), 1800));
+    })();
+  </script>
+
+  <script>
+    // =========================================================================
+    // KulaLend OS v2.2 — Release Hardening: Storage, RBAC, Recovery & Locking
+    // =========================================================================
+    (function initReleaseHardening() {
+      const cfg = window.KULALEND_CONFIG || {};
+      const hasCloud = Boolean(cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY);
+      const base = (cfg.SUPABASE_URL || '').replace(/\/$/, '');
+      const apiKey = cfg.SUPABASE_ANON_KEY || '';
+      const AUTH_STORAGE_KEY = 'kulalend_auth_session_v2';
+      const ACTIVE_PROJ_KEY = 'kulalend_active_project_id_v2';
+
+      window.__kulaActiveRole = 'owner'; // 'owner' | 'admin' | 'member'
+      window.__kulaLastUpdatedAt = '';
+
+      function getSessionObj() {
+        try { return JSON.parse(localStorage.getItem(AUTH_STORAGE_KEY) || 'null'); } catch (e) { return null; }
+      }
+      function isAdminRole() {
+        if (!hasCloud) return true;
+        return window.__kulaActiveRole === 'owner' || window.__kulaActiveRole === 'admin';
+      }
+      window.isCurrentUserAdmin = isAdminRole;
+
+      // -----------------------------------------------------------------------
+      // 1. AUTH POLISH: Hide Offline Button in Cloud + Forgot Password + Recovery
+      // -----------------------------------------------------------------------
+      if (hasCloud) {
+        const offWrap = document.getElementById('authOfflineWrap');
+        if (offWrap) offWrap.style.display = 'none';
+      }
+
+      const forgotBtn = document.getElementById('forgotPasswordBtn');
+      if (forgotBtn) {
+        forgotBtn.addEventListener('click', async () => {
+          const email = (document.getElementById('authEmail').value || '').trim();
+          const alertEl = document.getElementById('authAlert');
+          if (!email) {
+            alertEl.textContent = 'Enter your email address above first, then click Forgot password.';
+            alertEl.className = 'auth-alert error';
+            return;
+          }
+          if (!hasCloud) {
+            alertEl.textContent = 'Password reset requires Supabase Cloud configuration.';
+            alertEl.className = 'auth-alert error';
+            return;
+          }
+          forgotBtn.disabled = true;
+          try {
+            const res = await fetch(base + '/auth/v1/recover', {
+              method: 'POST',
+              headers: { 'apikey': apiKey, 'Content-Type': 'application/json' },
+              body: JSON.stringify({ email, redirect_to: window.location.origin })
+            });
+            if (!res.ok) {
+              const d = await res.json().catch(() => ({}));
+              throw new Error(d.msg || d.message || 'Could not send reset email');
+            }
+            alertEl.textContent = `Password reset link sent to ${email}. Check your inbox.`;
+            alertEl.className = 'auth-alert success';
+          } catch (err) {
+            alertEl.textContent = err.message || 'Reset request failed';
+            alertEl.className = 'auth-alert error';
+          } finally {
+            forgotBtn.disabled = false;
+          }
+        });
+      }
+
+      // Handle Supabase password recovery redirect (#access_token=...&type=recovery)
+      (function handleRecoveryHash() {
+        const hash = window.location.hash || '';
+        if (!hash.includes('type=recovery') || !hash.includes('access_token=')) return;
+        const params = new URLSearchParams(hash.replace(/^#/, ''));
+        const accessToken = params.get('access_token');
+        if (!accessToken || !hasCloud) return;
+        const newPw = window.prompt('Enter your new KulaLend OS password (at least 6 characters):');
+        if (newPw && newPw.length >= 6) {
+          fetch(base + '/auth/v1/user', {
+            method: 'PUT',
+            headers: { 'apikey': apiKey, 'Authorization': 'Bearer ' + accessToken, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ password: newPw })
+          }).then(r => {
+            if (r.ok) {
+              window.location.hash = '';
+              showToast('Password updated! You can now sign in.');
+            } else {
+              showToast('Could not update password. Try requesting a fresh reset link.');
+            }
+          }).catch(() => {});
+        }
+      })();
+
+      // -----------------------------------------------------------------------
+      // 2. REAL SUPABASE STORAGE UPLOADS & SIGNED URL VIEWER (POP + FICA)
+      // -----------------------------------------------------------------------
+      async function uploadToSupabaseStorage(file, category, recordId) {
+        const s = getSessionObj();
+        const projId = localStorage.getItem(ACTIVE_PROJ_KEY);
+        if (!hasCloud || !s || !s.access_token || !projId || !file) return '';
+        const safeName = String(file.name || 'document').replace(/[^a-zA-Z0-9._-]/g, '_');
+        const path = `${projId}/${category}/${recordId}_${safeName}`;
+        try {
+          const res = await fetch(`${base}/storage/v1/object/kulalend-docs/${path}`, {
+            method: 'POST',
+            headers: {
+              'apikey': apiKey,
+              'Authorization': 'Bearer ' + s.access_token,
+              'x-upsert': 'true',
+              'Content-Type': file.type || 'application/octet-stream'
+            },
+            body: file
+          });
+          if (res.ok) {
+            showToast(`Uploaded ${file.name} to encrypted cloud storage`);
+            return path;
+          }
+        } catch (e) {}
+        return '';
+      }
+
+      // Hook into captureFilePreview so uploads automatically go to Supabase Storage too
+      const _origCaptureFilePreview = captureFilePreview;
+      window.__kulaStorageMap = window.__kulaStorageMap || {};
+      captureFilePreview = function(inputEl, key) {
+        const name = _origCaptureFilePreview(inputEl, key);
+        if (name && inputEl && inputEl.files && inputEl.files[0] && hasCloud) {
+          const file = inputEl.files[0];
+          const category = String(key).startsWith('BRW-') ? 'fica' : 'pop';
+          uploadToSupabaseStorage(file, category, key).then(storagePath => {
+            if (!storagePath) return;
+            // Persist storage path directly on the matching record in state
+            state.storagePaths = state.storagePaths || {};
+            state.storagePaths[key] = storagePath;
+            saveState();
+          });
+        }
+        return name;
+      };
+
+      const _origOpenDocPreview = openDocPreview;
+      openDocPreview = async function(docName, key, subtitle) {
+        const storagePath = state.storagePaths && state.storagePaths[key];
+        const s = getSessionObj();
+        if (storagePath && hasCloud && s && s.access_token) {
+          document.getElementById('docModalTitle').textContent = docName || 'Encrypted Document';
+          document.getElementById('docModalMeta').textContent = 'Loading secure signed URL from Supabase Storage...';
+          document.getElementById('docModalBody').innerHTML = `<div class="soft-box" style="text-align:center;padding:24px;color:var(--muted);">Fetching encrypted document...</div>`;
+          openModal('docModal');
+          try {
+            const res = await fetch(`${base}/storage/v1/object/sign/kulalend-docs/${storagePath}`, {
+              method: 'POST',
+              headers: { 'apikey': apiKey, 'Authorization': 'Bearer ' + s.access_token, 'Content-Type': 'application/json' },
+              body: JSON.stringify({ expiresIn: 300 })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (res.ok && data.signedURL) {
+              const fullUrl = data.signedURL.startsWith('http') ? data.signedURL : `${base}/storage/v1${data.signedURL}`;
+              const isPdf = /\.pdf$/i.test(docName || storagePath);
+              document.getElementById('docModalMeta').textContent = 'Private encrypted file (link valid for 5 minutes)';
+              document.getElementById('docModalBody').innerHTML = isPdf
+                ? `<div style="display:flex;flex-direction:column;gap:10px;">
+                    <iframe src="${fullUrl}" style="width:100%;height:380px;border:1px solid var(--border);border-radius:10px;"></iframe>
+                    <a href="${fullUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm" style="text-decoration:none;align-self:flex-end;">Open PDF in New Tab</a>
+                  </div>`
+                : `<div style="display:flex;flex-direction:column;gap:10px;">
+                    <img src="${fullUrl}" alt="${escapeHtml(docName)}" style="width:100%;max-height:420px;object-fit:contain;border-radius:10px;border:1px solid var(--border);" />
+                    <a href="${fullUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm" style="text-decoration:none;align-self:flex-end;">Download Original</a>
+                  </div>`;
+              return;
+            }
+          } catch (e) {}
+        }
+        _origOpenDocPreview(docName, key, subtitle);
+      };
+
+      // -----------------------------------------------------------------------
+      // 3. STRICT RBAC UI ENFORCEMENT + TEAM ROLE MANAGEMENT
+      // -----------------------------------------------------------------------
+      function applyRolePermissionsUI() {
+        const admin = isAdminRole();
+        const roleBadge = document.getElementById('sidebarRoleBadge');
+        if (roleBadge) {
+          roleBadge.textContent = (window.__kulaActiveRole || 'owner').toUpperCase();
+          roleBadge.className = 'badge ' + (admin ? 'badge-emerald' : 'badge-sky');
+        }
+        // Admin-only static shell buttons
+        ['openLoanModalBtn', 'openRepaymentModalBtn', 'openSavingsPayoutTopBtn', 'runRolloverBtn', 'resetDemoBtn'].forEach(id => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          if (!admin) el.style.display = 'none';
+        });
+        // Admin-only dynamic buttons inside mainContent
+        if (!admin) {
+          document.querySelectorAll('#mainContent [data-reverse-id], #mainContent [data-approve-kyc], #mainContent [data-activate-dc], #mainContent [data-assign-unmatched], #mainContent [data-savings-payout], #mainContent [data-profit-owner], #mainContent #openAddOwnerBtn, #mainContent #ownersSavingsPayoutBtn, #mainContent #openAddBorrowerBtn, #mainContent [data-issue-borrower]').forEach(el => {
+            el.style.display = 'none';
+          });
+          document.querySelectorAll('#mainContent #settingsForm button[type="submit"], #mainContent #savingsGoalForm button[type="submit"]').forEach(btn => {
+            btn.disabled = true;
+            btn.textContent = 'Admin Only';
+          });
+        }
+      }
+
+      const _prevRenderRBAC = render;
+      render = function() {
+        _prevRenderRBAC();
+        applyRolePermissionsUI();
+      };
+
+      // Refresh current user's role & add Promote/Demote/Remove buttons to Current Team tab
+      async function refreshRoleAndTeamControls() {
+        const s = getSessionObj();
+        const projId = localStorage.getItem(ACTIVE_PROJ_KEY);
+        if (!hasCloud || !s || !s.access_token || !projId) return;
+        try {
+          const headers = { 'apikey': apiKey, 'Authorization': 'Bearer ' + s.access_token, 'Content-Type': 'application/json' };
+          const res = await fetch(`${base}/rest/v1/project_members?project_id=eq.${encodeURIComponent(projId)}&select=*&order=joined_at.asc`, { headers });
+          if (!res.ok) return;
+          const members = await res.json();
+          if (!Array.isArray(members)) return;
+          const meRow = members.find(m => m.user_id === (s.user && s.user.id));
+          if (meRow && meRow.role) {
+            window.__kulaActiveRole = meRow.role;
+            applyRolePermissionsUI();
+          }
+          const box = document.getElementById('projectMembersContainer');
+          if (box && isAdminRole()) {
+            box.innerHTML = members.map(r => {
+              const isMe = s.user && r.user_id === s.user.id;
+              const canManage = r.role !== 'owner' && !isMe;
+              const nextRole = r.role === 'admin' ? 'member' : 'admin';
+              return `
+                <div class="project-list-item">
+                  <div>
+                    <div style="font-weight:700;font-size:13px;">${escapeHtml(r.full_name || r.email || 'Member')} ${isMe ? '<span style="font-weight:500;color:var(--muted);">(You)</span>' : ''}</div>
+                    <div style="font-size:11.5px;color:var(--muted);">${escapeHtml(r.email || '')}</div>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                    <span class="badge ${r.role === 'owner' ? 'badge-emerald' : r.role === 'admin' ? 'badge-sky' : 'badge-slate'}" style="text-transform:capitalize;">${escapeHtml(r.role)}</span>
+                    ${canManage ? `
+                      <button type="button" data-set-role-id="${r.id}" data-next-role="${nextRole}" class="btn btn-outline btn-sm" style="padding:3px 7px;font-size:10.5px;">Make ${nextRole}</button>
+                      <button type="button" data-remove-member-id="${r.id}" class="btn btn-outline btn-sm" style="padding:3px 7px;font-size:10.5px;color:var(--rose);border-color:#fecdd3;">Remove</button>
+                    ` : ''}
+                  </div>
+                </div>
+              `;
+            }).join('');
+            box.querySelectorAll('[data-set-role-id]').forEach(btn => btn.addEventListener('click', async () => {
+              const r = await fetch(`${base}/rest/v1/project_members?id=eq.${encodeURIComponent(btn.dataset.setRoleId)}`, {
+                method: 'PATCH', headers, body: JSON.stringify({ role: btn.dataset.nextRole })
+              });
+              if (r.ok) { showToast(`Updated member role to ${btn.dataset.nextRole}`); refreshRoleAndTeamControls(); }
+            }));
+            box.querySelectorAll('[data-remove-member-id]').forEach(btn => btn.addEventListener('click', async () => {
+              if (!window.confirm('Remove this member from the project?')) return;
+              const r = await fetch(`${base}/rest/v1/project_members?id=eq.${encodeURIComponent(btn.dataset.removeMemberId)}`, {
+                method: 'DELETE', headers
+              });
+              if (r.ok) { showToast('Member removed from project'); refreshRoleAndTeamControls(); }
+            }));
+          }
+        } catch (e) {}
+      }
+
+      document.querySelectorAll('[data-hub-tab="team"]').forEach(b => b.addEventListener('click', () => setTimeout(refreshRoleAndTeamControls, 250)));
+      window.addEventListener('load', () => setTimeout(refreshRoleAndTeamControls, 2200));
+
+      // -----------------------------------------------------------------------
+      // 4. OPTIMISTIC LOCKING CONFLICT GUARD + NORMALIZED LEDGER MIRROR
+      // -----------------------------------------------------------------------
+      const _prevSaveState = saveState;
+      let mirrorTimer = null;
+      saveState = function() {
+        _prevSaveState();
+        const s = getSessionObj();
+        const projId = localStorage.getItem(ACTIVE_PROJ_KEY);
+        if (!hasCloud || !s || !s.access_token || !projId) return;
+
+        // Mirror latest cash ledger entries into normalized public.ledger_entries table
+        clearTimeout(mirrorTimer);
+        mirrorTimer = setTimeout(() => {
+          try {
+            const entries = computeLedger().slice(-5);
+            const headers = {
+              'apikey': apiKey,
+              'Authorization': 'Bearer ' + s.access_token,
+              'Content-Type': 'application/json',
+              'Prefer': 'resolution=ignore-duplicates'
+            };
+            const rows = entries.map(e => ({
+              project_id: projId,
+              workspace_id: projId,
+              external_id: `${projId}:${e.id}`,
+              entry_type: e.type,
+              party_name: e.party,
+              amount_cents: e.displayCents,
+              is_cash: Boolean(e.isCash),
+              reference: e.ref || '',
+              pop_storage_path: (state.storagePaths && state.storagePaths[e.id]) || '',
+              notes: e.note || ''
+            }));
+            if (rows.length > 0) {
+              fetch(`${base}/rest/v1/ledger_entries?on_conflict=external_id`, {
+                method: 'POST', headers, body: JSON.stringify(rows)
+              }).catch(() => {});
+            }
+          } catch (e) {}
+        }, 900);
+      };
     })();
   </script>
 

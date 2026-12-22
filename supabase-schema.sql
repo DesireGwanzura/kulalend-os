@@ -1,5 +1,5 @@
 -- =============================================================================
--- KulaLend OS v2.0 — Production Multi-Tenant Auth, Projects & Joint Savings SQL
+-- KulaLend OS v2.2 — Production Multi-Tenant Auth, Projects, Storage & RLS SQL
 -- Safe to re-run (idempotent). Copy & Run in Supabase SQL Editor.
 -- =============================================================================
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";
@@ -253,7 +253,7 @@ DROP POLICY IF EXISTS "profiles_update_own" ON public.profiles;
 CREATE POLICY "profiles_update_own" ON public.profiles
   FOR UPDATE USING (id = auth.uid()) WITH CHECK (id = auth.uid());
 
--- Projects: strict tenant isolation (only members can see; members/admins can update; only owner can delete)
+-- Projects: strict tenant isolation
 DROP POLICY IF EXISTS "projects_select_member" ON public.projects;
 CREATE POLICY "projects_select_member" ON public.projects
   FOR SELECT USING (public.is_project_member(id));
@@ -266,7 +266,7 @@ DROP POLICY IF EXISTS "projects_delete_owner" ON public.projects;
 CREATE POLICY "projects_delete_owner" ON public.projects
   FOR DELETE USING (created_by = auth.uid());
 
--- Project Members: members can view roster of their own projects; admins can manage members
+-- Project Members: members view roster; admins manage roles/removals
 DROP POLICY IF EXISTS "project_members_select" ON public.project_members;
 CREATE POLICY "project_members_select" ON public.project_members
   FOR SELECT USING (public.is_project_member(project_id));
@@ -289,3 +289,31 @@ DROP POLICY IF EXISTS "ledger_tenant_access" ON public.ledger_entries;
 CREATE POLICY "ledger_tenant_access" ON public.ledger_entries
   FOR ALL USING (public.is_project_member(project_id))
   WITH CHECK (public.is_project_member(project_id));
+
+-- 9. Private Storage Bucket RLS Policies (Tenant-Scoped by <project_id>/... folder)
+DROP POLICY IF EXISTS "kulalend_docs_select_member" ON storage.objects;
+CREATE POLICY "kulalend_docs_select_member" ON storage.objects
+  FOR SELECT TO authenticated
+  USING (
+    bucket_id = 'kulalend-docs'
+    AND (storage.foldername(name))[1] ~ '^[0-9a-fA-F-]{36}$'
+    AND public.is_project_member(((storage.foldername(name))[1])::uuid)
+  );
+
+DROP POLICY IF EXISTS "kulalend_docs_insert_member" ON storage.objects;
+CREATE POLICY "kulalend_docs_insert_member" ON storage.objects
+  FOR INSERT TO authenticated
+  WITH CHECK (
+    bucket_id = 'kulalend-docs'
+    AND (storage.foldername(name))[1] ~ '^[0-9a-fA-F-]{36}$'
+    AND public.is_project_member(((storage.foldername(name))[1])::uuid)
+  );
+
+DROP POLICY IF EXISTS "kulalend_docs_delete_admin" ON storage.objects;
+CREATE POLICY "kulalend_docs_delete_admin" ON storage.objects
+  FOR DELETE TO authenticated
+  USING (
+    bucket_id = 'kulalend-docs'
+    AND (storage.foldername(name))[1] ~ '^[0-9a-fA-F-]{36}$'
+    AND public.is_project_admin(((storage.foldername(name))[1])::uuid)
+  );

@@ -6,7 +6,8 @@
   "scripts": {
     "prepare:www": "node scripts/prepare-www.js",
     "android:configure": "node scripts/configure-android.js",
-    "android:sync": "npm run prepare:www && npx cap sync android && npm run android:configure"
+    "android:sync": "npm run prepare:www && npx cap sync android && npm run android:configure",
+    "test": "node --test tests/*.test.js"
   },
   "dependencies": {
     "@capacitor/android": "^6.1.2",

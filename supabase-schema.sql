@@ -1,18 +1,73 @@
 -- =============================================================================
--- KulaLend OS v1.0 — Production Supabase SQL Schema (Copy & Run in SQL Editor)
+-- KulaLend OS v2.0 — Production Multi-Tenant Auth, Projects & Joint Savings SQL
+-- Safe to re-run (idempotent). Copy & Run in Supabase SQL Editor.
 -- =============================================================================
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 
--- 1. Live Multi-Device Workspace Sync Table
-CREATE TABLE IF NOT EXISTS workspaces (
-  id text PRIMARY KEY,
-  state_json jsonb NOT NULL,
+-- 1. User Profiles (Synced automatically on Auth Sign Up)
+CREATE TABLE IF NOT EXISTS public.profiles (
+  id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+  full_name text,
+  email text,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE OR REPLACE FUNCTION public.handle_new_user()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  INSERT INTO public.profiles (id, full_name, email)
+  VALUES (
+    NEW.id,
+    COALESCE(NEW.raw_user_meta_data->>'full_name', split_part(NEW.email, '@', 1)),
+    NEW.email
+  )
+  ON CONFLICT (id) DO UPDATE
+    SET email = EXCLUDED.email,
+        full_name = COALESCE(NULLIF(EXCLUDED.full_name, ''), public.profiles.full_name);
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
+CREATE TRIGGER on_auth_user_created
+  AFTER INSERT ON auth.users
+  FOR EACH ROW EXECUTE FUNCTION public.handle_new_user();
+
+-- 2. Multi-Tenant Projects (Each Project = Isolated Savings Club, Lending Pool, or Hybrid)
+CREATE TABLE IF NOT EXISTS public.projects (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  name text NOT NULL,
+  mode text NOT NULL DEFAULT 'lending' CHECK (mode IN ('savings', 'lending', 'hybrid')),
+  join_code text UNIQUE NOT NULL,
+  created_by uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  state_json jsonb NOT NULL DEFAULT '{}'::jsonb,
+  created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
 );
 
--- 2. Automated Bank-Alert Unmatched Deposits Queue (from gmail-bank-parser.gs)
-CREATE TABLE IF NOT EXISTS unmatched_deposits (
+-- 3. Project Members (RBAC: owner, admin, member)
+CREATE TABLE IF NOT EXISTS public.project_members (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  project_id uuid NOT NULL REFERENCES public.projects(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  email text,
+  full_name text,
+  role text NOT NULL DEFAULT 'member' CHECK (role IN ('owner', 'admin', 'member')),
+  joined_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (project_id, user_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_project_members_user ON public.project_members(user_id);
+CREATE INDEX IF NOT EXISTS idx_project_members_project ON public.project_members(project_id);
+
+-- 4. Multi-Tenant Bank-Alert Unmatched Deposits & Audit Ledger Mirror
+CREATE TABLE IF NOT EXISTS public.unmatched_deposits (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  project_id uuid REFERENCES public.projects(id) ON DELETE CASCADE,
   external_id text UNIQUE NOT NULL,
   bank_sender text,
   amount_cents bigint NOT NULL CHECK (amount_cents > 0),
@@ -21,9 +76,12 @@ CREATE TABLE IF NOT EXISTS unmatched_deposits (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 
--- 3. Immutable Double-Entry Audit Ledger Mirror
-CREATE TABLE IF NOT EXISTS ledger_entries (
+ALTER TABLE public.unmatched_deposits
+  ADD COLUMN IF NOT EXISTS project_id uuid REFERENCES public.projects(id) ON DELETE CASCADE;
+
+CREATE TABLE IF NOT EXISTS public.ledger_entries (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  project_id uuid REFERENCES public.projects(id) ON DELETE CASCADE,
   workspace_id text NOT NULL DEFAULT 'default-lender',
   external_id text UNIQUE,
   entry_type text NOT NULL,
@@ -36,17 +94,198 @@ CREATE TABLE IF NOT EXISTS ledger_entries (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 
--- 4. Private Storage Bucket for FICA IDs and Proof-of-Payment (POP) Slips
+ALTER TABLE public.ledger_entries
+  ADD COLUMN IF NOT EXISTS project_id uuid REFERENCES public.projects(id) ON DELETE CASCADE;
+
+-- 5. Private Storage Bucket for FICA IDs and Proof-of-Payment (POP) Slips
 INSERT INTO storage.buckets (id, name, public)
 VALUES ('kulalend-docs', 'kulalend-docs', false)
 ON CONFLICT (id) DO NOTHING;
 
--- 5. Enable Row-Level Security (Tighten policies to auth.uid() once you enable Supabase Auth)
-ALTER TABLE workspaces ENABLE ROW LEVEL SECURITY;
-ALTER TABLE unmatched_deposits ENABLE ROW LEVEL SECURITY;
-ALTER TABLE ledger_entries ENABLE ROW LEVEL SECURITY;
+-- 6. Non-Recursive Tenant Membership Helpers (SECURITY DEFINER)
+CREATE OR REPLACE FUNCTION public.is_project_member(p_project_id uuid)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM public.project_members
+    WHERE project_id = p_project_id AND user_id = auth.uid()
+  );
+$$;
 
--- Pilot Policy: Allow authenticated users (replace with tenant_id check for multi-lender SaaS)
-CREATE POLICY "Authenticated workspace access" ON workspaces FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "Authenticated unmatched access" ON unmatched_deposits FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "Authenticated ledger access" ON ledger_entries FOR ALL USING (true) WITH CHECK (true);
+CREATE OR REPLACE FUNCTION public.is_project_admin(p_project_id uuid)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM public.project_members
+    WHERE project_id = p_project_id
+      AND user_id = auth.uid()
+      AND role IN ('owner', 'admin')
+  );
+$$;
+
+-- 7. Atomic Project Creation & Join-By-Code RPCs
+CREATE OR REPLACE FUNCTION public.create_project_with_owner(
+  p_name text,
+  p_mode text DEFAULT 'lending',
+  p_state jsonb DEFAULT '{}'::jsonb,
+  p_full_name text DEFAULT NULL
+)
+RETURNS public.projects
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_uid uuid := auth.uid();
+  v_email text;
+  v_name text;
+  v_code text;
+  v_proj public.projects;
+BEGIN
+  IF v_uid IS NULL THEN
+    RAISE EXCEPTION 'Authentication required';
+  END IF;
+
+  IF p_mode NOT IN ('savings', 'lending', 'hybrid') THEN
+    RAISE EXCEPTION 'Invalid project mode: %', p_mode;
+  END IF;
+
+  SELECT email, COALESCE(NULLIF(p_full_name, ''), full_name, split_part(email, '@', 1))
+    INTO v_email, v_name
+    FROM public.profiles WHERE id = v_uid;
+
+  IF v_email IS NULL THEN
+    SELECT email, COALESCE(NULLIF(p_full_name, ''), split_part(email, '@', 1))
+      INTO v_email, v_name
+      FROM auth.users WHERE id = v_uid;
+  END IF;
+
+  v_code := 'KL-' || upper(substr(md5(gen_random_uuid()::text), 1, 6));
+
+  INSERT INTO public.projects (name, mode, join_code, created_by, state_json)
+  VALUES (trim(p_name), p_mode, v_code, v_uid, COALESCE(p_state, '{}'::jsonb))
+  RETURNING * INTO v_proj;
+
+  INSERT INTO public.project_members (project_id, user_id, email, full_name, role)
+  VALUES (v_proj.id, v_uid, v_email, v_name, 'owner');
+
+  RETURN v_proj;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.join_project_by_code(
+  p_join_code text,
+  p_full_name text DEFAULT NULL
+)
+RETURNS public.projects
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_uid uuid := auth.uid();
+  v_email text;
+  v_name text;
+  v_proj public.projects;
+BEGIN
+  IF v_uid IS NULL THEN
+    RAISE EXCEPTION 'Authentication required';
+  END IF;
+
+  SELECT * INTO v_proj
+    FROM public.projects
+   WHERE upper(join_code) = upper(trim(p_join_code));
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'No project found with join code %', p_join_code;
+  END IF;
+
+  SELECT email, COALESCE(NULLIF(p_full_name, ''), full_name, split_part(email, '@', 1))
+    INTO v_email, v_name
+    FROM public.profiles WHERE id = v_uid;
+
+  IF v_email IS NULL THEN
+    SELECT email, COALESCE(NULLIF(p_full_name, ''), split_part(email, '@', 1))
+      INTO v_email, v_name
+      FROM auth.users WHERE id = v_uid;
+  END IF;
+
+  INSERT INTO public.project_members (project_id, user_id, email, full_name, role)
+  VALUES (v_proj.id, v_uid, v_email, v_name, 'member')
+  ON CONFLICT (project_id, user_id) DO NOTHING;
+
+  RETURN v_proj;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.create_project_with_owner(text, text, jsonb, text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.create_project_with_owner(text, text, jsonb, text) TO authenticated;
+
+REVOKE ALL ON FUNCTION public.join_project_by_code(text, text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.join_project_by_code(text, text) TO authenticated;
+
+-- 8. Strict Row-Level Security (Tenant Isolation via auth.uid())
+ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.projects ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.project_members ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.unmatched_deposits ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.ledger_entries ENABLE ROW LEVEL SECURITY;
+
+-- Remove old v1.0 pilot policies if present
+DROP POLICY IF EXISTS "Authenticated workspace access" ON public.workspaces;
+DROP POLICY IF EXISTS "Authenticated unmatched access" ON public.unmatched_deposits;
+DROP POLICY IF EXISTS "Authenticated ledger access" ON public.ledger_entries;
+
+-- Profiles: users read/update only their own profile
+DROP POLICY IF EXISTS "profiles_select_own" ON public.profiles;
+CREATE POLICY "profiles_select_own" ON public.profiles
+  FOR SELECT USING (id = auth.uid());
+
+DROP POLICY IF EXISTS "profiles_update_own" ON public.profiles;
+CREATE POLICY "profiles_update_own" ON public.profiles
+  FOR UPDATE USING (id = auth.uid()) WITH CHECK (id = auth.uid());
+
+-- Projects: strict tenant isolation (only members can see; members/admins can update; only owner can delete)
+DROP POLICY IF EXISTS "projects_select_member" ON public.projects;
+CREATE POLICY "projects_select_member" ON public.projects
+  FOR SELECT USING (public.is_project_member(id));
+
+DROP POLICY IF EXISTS "projects_update_member" ON public.projects;
+CREATE POLICY "projects_update_member" ON public.projects
+  FOR UPDATE USING (public.is_project_member(id)) WITH CHECK (public.is_project_member(id));
+
+DROP POLICY IF EXISTS "projects_delete_owner" ON public.projects;
+CREATE POLICY "projects_delete_owner" ON public.projects
+  FOR DELETE USING (created_by = auth.uid());
+
+-- Project Members: members can view roster of their own projects; admins can manage members
+DROP POLICY IF EXISTS "project_members_select" ON public.project_members;
+CREATE POLICY "project_members_select" ON public.project_members
+  FOR SELECT USING (public.is_project_member(project_id));
+
+DROP POLICY IF EXISTS "project_members_update_admin" ON public.project_members;
+CREATE POLICY "project_members_update_admin" ON public.project_members
+  FOR UPDATE USING (public.is_project_admin(project_id));
+
+DROP POLICY IF EXISTS "project_members_delete_admin" ON public.project_members;
+CREATE POLICY "project_members_delete_admin" ON public.project_members
+  FOR DELETE USING (public.is_project_admin(project_id) OR user_id = auth.uid());
+
+-- Unmatched Deposits & Ledger Entries: isolated by project_id
+DROP POLICY IF EXISTS "unmatched_tenant_access" ON public.unmatched_deposits;
+CREATE POLICY "unmatched_tenant_access" ON public.unmatched_deposits
+  FOR ALL USING (public.is_project_member(project_id))
+  WITH CHECK (public.is_project_member(project_id));
+
+DROP POLICY IF EXISTS "ledger_tenant_access" ON public.ledger_entries;
+CREATE POLICY "ledger_tenant_access" ON public.ledger_entries
+  FOR ALL USING (public.is_project_member(project_id))
+  WITH CHECK (public.is_project_member(project_id));

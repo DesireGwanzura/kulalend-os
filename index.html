@@ -313,11 +313,131 @@
     @media (max-width: 560px) {
       .grid-4, .form-row { grid-template-columns: 1fr; }
     }
+  
+    /* Multi-Tenant Auth Gate & Project Switcher */
+    .auth-overlay {
+      position: fixed; inset: 0; z-index: 120;
+      background: radial-gradient(circle at top right, #13233f 0%, #0b1120 65%);
+      display: none; align-items: center; justify-content: center; padding: 20px; overflow-y: auto;
+    }
+    .auth-overlay.open { display: flex; }
+    .auth-card {
+      background: #ffffff; border-radius: 20px; width: 100%; max-width: 440px;
+      padding: 28px 28px 24px; box-shadow: 0 25px 60px -15px rgba(0,0,0,0.55);
+      border: 1px solid rgba(255,255,255,0.12);
+    }
+    .auth-tabs {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 4px;
+      background: var(--surface-alt); padding: 4px; border-radius: 11px; margin: 16px 0 18px;
+    }
+    .auth-tab {
+      border: none; background: transparent; padding: 8px; border-radius: 8px;
+      font-size: 13px; font-weight: 700; color: var(--muted); transition: all 0.15s ease;
+    }
+    .auth-tab.active { background: #ffffff; color: var(--text); box-shadow: var(--shadow-sm); }
+    .auth-alert {
+      display: none; padding: 10px 12px; border-radius: 10px; font-size: 12.5px; font-weight: 500;
+      margin-bottom: 12px; line-height: 1.45;
+    }
+    .auth-alert.error { display: block; background: var(--rose-bg); color: #be123c; border: 1px solid #fecdd3; }
+    .auth-alert.success { display: block; background: var(--emerald-bg); color: #047857; border: 1px solid var(--emerald-border); }
+
+    .project-switcher {
+      margin: 12px 14px 0; padding: 10px 12px; border-radius: 12px;
+      background: rgba(255,255,255,0.04); border: 1px solid var(--sidebar-border);
+      display: flex; flex-direction: column; gap: 7px;
+    }
+    .project-switcher-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .project-name-pill { font-size: 12.5px; font-weight: 700; color: #ffffff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .project-mode-tag {
+      font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
+      padding: 2px 7px; border-radius: 99px; background: rgba(16,185,129,0.18); color: #34d399; flex-shrink: 0;
+    }
+    .project-switcher-actions { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .join-code-chip {
+      font-size: 10.5px; color: #94a3b8; background: #0f172a; border: 1px solid #1e293b;
+      padding: 3px 7px; border-radius: 6px; cursor: pointer;
+    }
+    .join-code-chip:hover { color: #ffffff; border-color: #334155; }
+
+    .mode-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .mode-card {
+      border: 1.5px solid var(--border); border-radius: 12px; padding: 12px 10px;
+      text-align: left; background: #ffffff; transition: all 0.15s ease; cursor: pointer;
+    }
+    .mode-card:hover { border-color: #94a3b8; }
+    .mode-card.active { border-color: var(--emerald); background: var(--emerald-bg); }
+    .mode-card-title { font-size: 12.5px; font-weight: 700; color: var(--text); }
+    .mode-card-desc { font-size: 11px; color: var(--muted); margin-top: 3px; line-height: 1.35; }
+
+    .project-list-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 11px 13px; border-radius: 12px; border: 1px solid var(--border); background: #f8fafc;
+    }
+    .project-list-item.active { border-color: var(--emerald); background: var(--emerald-bg); }
+
+    .user-footer-card {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 8px 10px; border-radius: 10px; background: var(--sidebar-card); border: 1px solid var(--sidebar-border);
+    }
+    .user-footer-meta { min-width: 0; }
+    .user-footer-name { font-size: 12px; font-weight: 700; color: #f8fafc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .user-footer-email { font-size: 10.5px; color: #94a3b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .goal-banner {
+      background: linear-gradient(135deg, #064e3b, #0f172a); color: #ffffff;
+      border-radius: var(--radius); padding: 18px 22px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .goal-bar-bg { height: 10px; background: rgba(255,255,255,0.16); border-radius: 99px; overflow: hidden; }
+    .goal-bar-fill { height: 100%; background: linear-gradient(90deg, #34d399, #10b981); border-radius: 99px; transition: width 0.3s ease; }
+    @media (max-width: 560px) { .mode-grid { grid-template-columns: 1fr; } }
+
   </style>
   <link rel="manifest" href="manifest.json" />
   <script src="config.js"></script>
 </head>
 <body>
+
+  <!-- ================= AUTHENTICATION GATE ================= -->
+  <div id="authOverlay" class="auth-overlay">
+    <div class="auth-card">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <div class="brand-mark" style="width:42px;height:42px;font-size:15px;">KL</div>
+        <div>
+          <div style="font-size:18px;font-weight:800;color:var(--text);letter-spacing:-0.02em;">KulaLend OS</div>
+          <div style="font-size:12px;color:var(--muted);">Multi-Tenant Capital Pool, Joint Savings &amp; Lending</div>
+        </div>
+      </div>
+
+      <div class="auth-tabs">
+        <button type="button" id="authTabSignIn" class="auth-tab active">Sign In</button>
+        <button type="button" id="authTabSignUp" class="auth-tab">Create Account</button>
+      </div>
+
+      <div id="authAlert" class="auth-alert"></div>
+
+      <form id="authForm" style="display:flex;flex-direction:column;gap:12px;">
+        <div id="authNameWrap" class="field" style="display:none;">
+          <label for="authFullName">Full Name</label>
+          <input id="authFullName" type="text" placeholder="e.g. Desire Gwanzura" />
+        </div>
+        <div class="field">
+          <label for="authEmail">Email Address</label>
+          <input id="authEmail" type="email" required placeholder="you@example.com" />
+        </div>
+        <div class="field">
+          <label for="authPassword">Password</label>
+          <input id="authPassword" type="password" required minlength="6" placeholder="At least 6 characters" />
+        </div>
+        <button id="authSubmitBtn" type="submit" class="btn btn-primary" style="width:100%;padding:11px;font-size:13.5px;margin-top:4px;">Sign In to Workspace</button>
+      </form>
+
+      <div id="authOfflineWrap" style="margin-top:14px;text-align:center;border-top:1px solid var(--border);padding-top:12px;">
+        <button id="authLocalDemoBtn" type="button" class="btn btn-outline btn-sm" style="width:100%;">Continue in Local Offline Sandbox</button>
+      </div>
+    </div>
+  </div>
+
 
   <!-- Mobile Header -->
   <header class="mobile-header">
@@ -350,6 +470,18 @@
         <button id="closeSidebarBtn" type="button" class="modal-close" style="color:#94a3b8;display:none;" aria-label="Close">&times;</button>
       </div>
 
+
+      <div class="project-switcher" id="projectSwitcherCard">
+        <div class="project-switcher-top">
+          <span id="activeProjectName" class="project-name-pill">Default Workspace</span>
+          <span id="activeProjectModeBadge" class="project-mode-tag">Lending</span>
+        </div>
+        <div class="project-switcher-actions">
+          <span id="activeProjectJoinCode" class="join-code-chip mono" title="Click to copy invite code">Code: LOCAL</span>
+          <button id="openProjectHubBtn" type="button" class="btn btn-primary btn-sm" style="padding:3.5px 9px;font-size:11px;">Projects</button>
+        </div>
+      </div>
+
       <div class="sidebar-liquidity">
         <div class="liq-label">Available Pool Liquidity</div>
         <div id="sidebarLiquidity" class="liq-val tabular">R 0.00</div>
@@ -367,13 +499,13 @@
         </button>
         <button type="button" data-view="owners" class="nav-btn">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-          <span>Owners &amp; Profits</span>
+          <span id="navOwnersLabel">Owners &amp; Profits</span>
         </button>
-        <button type="button" data-view="borrowers" class="nav-btn">
+        <button type="button" data-view="borrowers" data-lending-only="true" class="nav-btn">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
           <span>Borrower Profiles</span>
         </button>
-        <button type="button" data-view="loans" class="nav-btn">
+        <button type="button" data-view="loans" data-lending-only="true" class="nav-btn">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg>
           <span>Loans &amp; Repayments</span>
           <span id="navOverdueBadge" class="nav-badge" style="display:none;">0</span>
@@ -387,7 +519,7 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
           <span>Double-Entry Ledger</span>
         </button>
-        <button type="button" data-view="compliance" class="nav-btn">
+        <button type="button" data-view="compliance" data-lending-only="true" class="nav-btn">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
           <span>Compliance &amp; NCR</span>
         </button>
@@ -402,7 +534,16 @@
           <span>Billing Cycle</span>
           <strong id="sidebarCycleLabel">Dec 2026</strong>
         </div>
-        <button id="runRolloverBtn" type="button" class="btn btn-amber btn-sm" style="width:100%;">Run Monthly Compound</button>
+        <button id="runRolloverBtn" type="button" data-lending-only="true" class="btn btn-amber btn-sm" style="width:100%;">Run Monthly Compound</button>
+        
+        <div id="sidebarUserCard" class="user-footer-card" style="display:none;">
+          <div class="user-footer-meta">
+            <div id="sidebarUserName" class="user-footer-name">User</div>
+            <div id="sidebarUserEmail" class="user-footer-email">email@example.com</div>
+          </div>
+          <button id="signOutBtn" type="button" class="btn btn-outline btn-sm" style="padding:4px 8px;font-size:10.5px;background:transparent;color:#cbd5e1;border-color:#334155;">Sign Out</button>
+        </div>
+
         <button id="resetDemoBtn" type="button" class="btn-sidebar-ghost">Reset Sample Data</button>
       </div>
     </aside>
@@ -417,12 +558,13 @@
         <div class="topbar-right">
           <div class="role-switcher" role="group" aria-label="Portal View">
             <button type="button" data-role="admin" class="role-btn active">Admin</button>
-            <button type="button" data-role="owner" class="role-btn">Owner Portal</button>
-            <button type="button" data-role="debtor" class="role-btn">Debtor Portal</button>
+            <button type="button" data-role="owner" id="roleOwnerBtn" class="role-btn">Owner Portal</button>
+            <button type="button" data-role="debtor" data-lending-only="true" class="role-btn">Debtor Portal</button>
           </div>
           <button id="openDepositModalBtn" type="button" class="btn btn-primary">+ Owner Deposit</button>
-          <button id="openRepaymentModalBtn" type="button" class="btn btn-dark">Record Repayment</button>
-          <button id="openLoanModalBtn" type="button" class="btn btn-outline">+ New Loan</button>
+          <button id="openRepaymentModalBtn" type="button" data-lending-only="true" class="btn btn-dark">Record Repayment</button>
+          <button id="openLoanModalBtn" type="button" data-lending-only="true" class="btn btn-outline">+ New Loan</button>
+          <button id="openSavingsPayoutTopBtn" type="button" data-savings-only="true" class="btn btn-dark" style="display:none;">Record Payout</button>
         </div>
       </div>
 
@@ -908,6 +1050,160 @@
     </div>
   </div>
 
+
+  <!-- 13. Multi-Tenant Projects & Team Hub Modal -->
+  <div id="projectHubModal" class="modal-overlay">
+    <div class="modal-box wide">
+      <div class="modal-head">
+        <div>
+          <h2>Projects &amp; Multi-Tenant Workspaces</h2>
+          <p>Create isolated Joint Savings Clubs, Lending Pools, or join a partner's project</p>
+        </div>
+        <button type="button" id="closeProjectHubBtn" data-close-modal="projectHubModal" class="modal-close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="pill-group" style="margin-bottom:4px;">
+          <button type="button" data-hub-tab="my" class="pill-btn active">My Projects</button>
+          <button type="button" data-hub-tab="create" class="pill-btn">+ Create New Project</button>
+          <button type="button" data-hub-tab="join" class="pill-btn">Join by Code</button>
+          <button type="button" data-hub-tab="team" class="pill-btn">Current Team</button>
+        </div>
+
+        <!-- Tab 1: My Projects -->
+        <div id="hubTabMy" style="display:flex;flex-direction:column;gap:10px;">
+          <div id="projectListContainer" style="display:flex;flex-direction:column;gap:8px;"></div>
+        </div>
+
+        <!-- Tab 2: Create New Project -->
+        <form id="createProjectForm" style="display:none;flex-direction:column;gap:12px;">
+          <div class="field">
+            <label for="newProjName">Project / Group Name</label>
+            <input id="newProjName" type="text" required placeholder="e.g. Family Holiday Stokvel 2027 or Gauteng Credit Pool" />
+          </div>
+          <div class="field">
+            <label>Choose Project Mode</label>
+            <input id="newProjMode" type="hidden" value="savings" />
+            <div class="mode-grid">
+              <button type="button" data-select-mode="savings" class="mode-card active">
+                <div class="mode-card-title">Joint Savings / Stokvel</div>
+                <div class="mode-card-desc">Pool monthly savings &amp; goals. Zero lending required.</div>
+              </button>
+              <button type="button" data-select-mode="lending" class="mode-card">
+                <div class="mode-card-title">Micro-Lending Pool</div>
+                <div class="mode-card-desc">NCA compound loans, borrowers, repayments &amp; profits.</div>
+              </button>
+              <button type="button" data-select-mode="hybrid" class="mode-card">
+                <div class="mode-card-title">Hybrid Club</div>
+                <div class="mode-card-desc">Both group savings goals and optional lending in one pool.</div>
+              </button>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label for="newProjMonthlyTarget">Default Monthly Deposit (ZAR)</label>
+              <input id="newProjMonthlyTarget" type="number" min="50" step="50" value="2000" required />
+            </div>
+            <div class="field" id="newProjGoalWrap">
+              <label for="newProjGoalTarget">Group Savings Goal (ZAR)</label>
+              <input id="newProjGoalTarget" type="number" min="500" step="500" value="100000" />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="field" id="newProjGoalTitleWrap">
+              <label for="newProjGoalTitle">Goal Purpose / Milestone</label>
+              <input id="newProjGoalTitle" type="text" value="Year-End Joint Savings Goal" />
+            </div>
+            <div class="field">
+              <label for="newProjStarter">Initial Data</label>
+              <select id="newProjStarter">
+                <option value="clean" selected>Start Clean (Only Me as Owner)</option>
+                <option value="demo">Load Sample Demo Data</option>
+              </select>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:flex-end;">
+            <button id="createProjSubmitBtn" type="submit" class="btn btn-primary">Create Project Workspace</button>
+          </div>
+        </form>
+
+        <!-- Tab 3: Join by Code -->
+        <form id="joinProjectForm" style="display:none;flex-direction:column;gap:12px;">
+          <div class="soft-box">
+            Ask the project owner for their <strong>Project Join Code</strong> (e.g. <span class="mono">KL-8F3A12</span>) shown in their sidebar. You'll be added to that workspace immediately with full tenant isolation.
+          </div>
+          <div class="field">
+            <label for="joinCodeInput">Project Join Code</label>
+            <input id="joinCodeInput" type="text" required placeholder="KL-XXXXXX" style="text-transform:uppercase;" />
+          </div>
+          <div style="display:flex;justify-content:flex-end;">
+            <button id="joinProjSubmitBtn" type="submit" class="btn btn-dark">Join Project</button>
+          </div>
+        </form>
+
+        <!-- Tab 4: Current Team Members -->
+        <div id="hubTabTeam" style="display:none;flex-direction:column;gap:10px;">
+          <div class="soft-box" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+            <div>
+              <div style="font-weight:700;font-size:13px;">Invite Partners or Savers</div>
+              <div style="font-size:12px;color:var(--muted);">Share this code so members can sign up and join this exact project:</div>
+            </div>
+            <button id="copyHubJoinCodeBtn" type="button" class="btn btn-soft-emerald btn-sm mono">KL-LOCAL</button>
+          </div>
+          <div id="projectMembersContainer" style="display:flex;flex-direction:column;gap:8px;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 14. Joint Savings Member Payout / Withdrawal Modal -->
+  <div id="savingsPayoutModal" class="modal-overlay">
+    <div class="modal-box">
+      <div class="modal-head">
+        <div>
+          <h2>Record Member Payout / Withdrawal</h2>
+          <p>Disburse rotating stokvel turn or member savings withdrawal from the pool</p>
+        </div>
+        <button type="button" data-close-modal="savingsPayoutModal" class="modal-close">&times;</button>
+      </div>
+      <form id="savingsPayoutForm">
+        <div class="modal-body">
+          <div class="field">
+            <label for="spOwnerSelect">Member Receiving Payout</label>
+            <select id="spOwnerSelect" required></select>
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label for="spAmount">Amount (ZAR)</label>
+              <input id="spAmount" type="number" min="10" step="10" required />
+            </div>
+            <div class="field">
+              <label for="spDate">Payout Date</label>
+              <input id="spDate" type="date" required />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label for="spType">Payout Type</label>
+              <select id="spType">
+                <option value="Rotating Stokvel Payout">Rotating Stokvel Payout</option>
+                <option value="Goal Distribution">Goal Distribution</option>
+                <option value="Member Savings Withdrawal">Member Savings Withdrawal</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="spRef">Reference</label>
+              <input id="spRef" type="text" placeholder="PAY-DEC-01" />
+            </div>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button type="button" data-close-modal="savingsPayoutModal" class="btn btn-outline">Cancel</button>
+          <button type="submit" class="btn btn-dark">Confirm Payout</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <div id="toast" class="toast">
     <span style="color:#34d399;font-weight:800;">&#10003;</span>
     <span id="toastMessage">Saved</span>
@@ -921,6 +1217,8 @@
 
     function getDefaultState() {
       return {
+        projectMode: 'lending',
+        savingsGoal: { title: 'Year-End Group Savings Goal', targetCents: 12000000, targetDate: '2027-12-15', payoutStyle: 'Shared Goal Distribution' },
         currentView: 'overview',
         portalRole: 'admin',
         activeOwnerPortalId: 'OWN-01',
@@ -2487,76 +2785,814 @@
     render();
   </script>
   <script>
-    // PWA Service Worker Registration
+    // =========================================================================
+    // KulaLend OS v2.0 — Auth, Multi-Tenant Projects & Joint Savings Engine
+    // =========================================================================
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
     }
 
-    // Live Supabase Cloud Sync Bridge (activates automatically when config.js has URL + Key)
-    (function initCloudSync() {
-      const cfg = window.KULALEND_CONFIG || {};
-      if (!cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY) return;
-      const base = cfg.SUPABASE_URL.replace(/\/$/, '');
-      const key = cfg.SUPABASE_ANON_KEY;
-      const headers = key.startsWith('sb_')
-        ? { 'apikey': key, 'Content-Type': 'application/json' }
-        : { 'apikey': key, 'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json' };
-      const wsId = cfg.WORKSPACE_ID || 'default-lender';
+    function isSavingsOnly() {
+      return (state && state.projectMode) === 'savings';
+    }
+    function isHybridMode() {
+      return (state && state.projectMode) === 'hybrid';
+    }
+    function modeLabel(mode) {
+      if (mode === 'savings') return 'Joint Savings';
+      if (mode === 'hybrid') return 'Hybrid Pool';
+      return 'Lending Pool';
+    }
 
-      async function pullCloudState() {
-        try {
-          const res = await fetch(`${base}/rest/v1/workspaces?id=eq.${encodeURIComponent(wsId)}&select=state_json`, { headers });
-          if (!res.ok) return;
-          const rows = await res.json();
-          if (rows && rows[0] && rows[0].state_json) {
-            state = rows[0].state_json;
-            render();
-            showToast('Synced live data from Supabase Cloud');
-          } else if (Array.isArray(rows) && rows.length === 0) {
-            fetch(`${base}/rest/v1/workspaces`, {
-              method: 'POST',
-              headers: { ...headers, 'Prefer': 'resolution=merge-duplicates' },
-              body: JSON.stringify({ id: wsId, state_json: state, updated_at: new Date().toISOString() })
-            }).then(r => { if (r.ok) showToast('Connected to Supabase Cloud'); }).catch(() => {});
+    function buildFreshProjectState(name, mode, ownerName, monthlyTargetCents, goalTargetCents, goalTitle, useDemo) {
+      if (useDemo) {
+        const s = getDefaultState();
+        s.projectMode = mode;
+        s.settings.businessName = name;
+        s.savingsGoal = {
+          title: goalTitle || 'Year-End Group Savings Goal',
+          targetCents: goalTargetCents || 12000000,
+          targetDate: '2027-12-15',
+          payoutStyle: 'Shared Goal Distribution'
+        };
+        if (mode === 'savings') {
+          s.loans = [];
+          s.borrowers = [];
+          s.settings.ncrNumber = 'STOKVEL-POOL';
+        }
+        return s;
+      }
+      const nowYM = new Date().toISOString().slice(0, 7);
+      const today = new Date().toISOString().slice(0, 10);
+      return {
+        projectMode: mode,
+        savingsGoal: {
+          title: goalTitle || 'Group Savings Goal',
+          targetCents: goalTargetCents || 10000000,
+          targetDate: '2027-12-15',
+          payoutStyle: 'Shared Goal Distribution'
+        },
+        currentView: 'overview',
+        portalRole: 'admin',
+        activeOwnerPortalId: 'OWN-01',
+        activeDebtorPortalId: '',
+        currentCycle: nowYM,
+        selectedMonth: nowYM,
+        loanFilter: 'all',
+        loanSearch: '',
+        ledgerFilter: 'all',
+        ledgerSearch: '',
+        settings: {
+          businessName: name,
+          ncrNumber: mode === 'savings' ? 'STOKVEL-POOL' : 'NCRCP-PENDING',
+          defaultMonthlyRatePct: 5,
+          monthlyServiceFeeCents: 6900,
+          repaymentFrequency: 'Monthly',
+          gracePeriodDays: 3,
+          bankDetails: 'Add your bank / PayShap details in Settings',
+          supabaseUrl: '',
+          supabaseConnected: true
+        },
+        owners: [
+          {
+            id: 'OWN-01',
+            name: ownerName || 'Founder',
+            role: mode === 'savings' ? 'Group Admin' : 'Managing Partner',
+            monthlyTargetCents: monthlyTargetCents || 200000,
+            joined: today,
+            profitWithdrawnCents: 0,
+            profitReinvestedCents: 0
           }
-          // Also pull any new auto-detected unmatched_deposits from Gmail Bank Parser
-          const unmRes = await fetch(`${base}/rest/v1/unmatched_deposits?status=eq.Pending&order=created_at.desc`, { headers });
-          if (unmRes.ok) {
-            const unmRows = await unmRes.json();
-            if (Array.isArray(unmRows) && unmRows.length > 0) {
-              const existingIds = new Set((state.unmatchedDeposits || []).map(x => x.id));
-              let added = 0;
-              unmRows.forEach(r => {
-                if (!existingIds.has(r.external_id)) {
-                  state.unmatchedDeposits.unshift({
-                    id: r.external_id,
-                    date: (r.created_at || '').slice(0, 10) || state.currentCycle + '-17',
-                    bank: r.bank_sender || 'Bank Alert',
-                    amountCents: Number(r.amount_cents) || 0,
-                    rawRef: 'Auto-Imported',
-                    rawText: r.raw_text || '',
-                    status: 'Pending'
-                  });
-                  added++;
-                }
-              });
-              if (added > 0) { render(); showToast(`Pulled ${added} new bank deposit(s) from cloud`); }
-            }
-          }
-        } catch (e) {}
+        ],
+        contributions: [],
+        payouts: [],
+        reversals: [],
+        unmatchedDeposits: [],
+        borrowers: [],
+        loans: []
+      };
+    }
+
+    // Override renderOverview & renderOwners & renderSettings for Savings / Hybrid support
+    const _origRenderOverview = renderOverview;
+    renderOverview = function(m) {
+      if (!isSavingsOnly()) {
+        let htmlOut = _origRenderOverview(m);
+        if (isHybridMode() && state.savingsGoal) {
+          const g = state.savingsGoal;
+          const gPct = g.targetCents > 0 ? Math.min(100, Math.round((m.totalEquityCapitalCents / g.targetCents) * 100)) : 0;
+          const banner = `<section class="goal-banner">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+              <div><div style="font-size:11px;text-transform:uppercase;letter-spacing:0.06em;color:#34d399;font-weight:700;">Hybrid Savings Goal · ${escapeHtml(g.payoutStyle || 'Shared Goal')}</div><div style="font-size:17px;font-weight:800;margin-top:2px;">${escapeHtml(g.title)}</div></div>
+              <div class="tabular" style="font-size:16px;font-weight:800;color:#34d399;">${formatZAR(m.totalEquityCapitalCents)} / ${formatZAR(g.targetCents)} (${gPct}%)</div>
+            </div>
+            <div class="goal-bar-bg"><div class="goal-bar-fill" style="width:${gPct}%;"></div></div>
+          </section>`;
+          return banner + htmlOut;
+        }
+        return htmlOut;
       }
 
-      const origSave = saveState;
-      saveState = function() {
-        origSave();
-        fetch(`${base}/rest/v1/workspaces`, {
+      // Dedicated Joint Savings / Stokvel Overview (Zero Lending!)
+      const g = state.savingsGoal || { title: 'Group Savings Goal', targetCents: 10000000, targetDate: '2027-12-15', payoutStyle: 'Shared Goal Distribution' };
+      const totalPayoutsCents = (state.payouts || []).reduce((s, p) => s + p.amountCents, 0);
+      const gPct = g.targetCents > 0 ? Math.min(100, Math.round((m.availableLiquidityCents / g.targetCents) * 100)) : 0;
+      const recent = computeLedger().slice().reverse().slice(0, 6);
+
+      return `
+        <section class="goal-banner">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+            <div>
+              <div style="font-size:11px;text-transform:uppercase;letter-spacing:0.06em;color:#34d399;font-weight:700;">Joint Savings Mode · ${escapeHtml(g.payoutStyle || 'Shared Goal Distribution')}</div>
+              <h2 style="margin:3px 0 2px;font-size:20px;font-weight:800;">${escapeHtml(g.title)}</h2>
+              <div style="font-size:12px;color:#cbd5e1;">Target date: ${escapeHtml(g.targetDate || 'Flexible')} · No lending required — pure group savings pool</div>
+            </div>
+            <div style="text-align:right;">
+              <div class="tabular" style="font-size:22px;font-weight:800;color:#34d399;">${gPct}% Funded</div>
+              <div class="tabular" style="font-size:12.5px;color:#cbd5e1;">${formatZAR(m.availableLiquidityCents)} of ${formatZAR(g.targetCents)}</div>
+            </div>
+          </div>
+          <div class="goal-bar-bg"><div class="goal-bar-fill" style="width:${gPct}%;"></div></div>
+        </section>
+
+        <section class="grid-4">
+          <div class="card card-pad"><div class="kpi-top"><span class="kpi-label">Net Savings Balance</span><span class="kpi-icon" style="background:var(--emerald-bg);color:var(--emerald);">R</span></div><div class="kpi-val tabular">${formatZAR(m.availableLiquidityCents)}</div><div class="kpi-foot">Held in group pool account</div></div>
+          <div class="card card-pad"><div class="kpi-top"><span class="kpi-label">Total Deposited</span><span class="kpi-icon" style="background:var(--sky-bg);color:var(--sky);">+</span></div><div class="kpi-val tabular">${formatZAR(m.totalEquityCapitalCents)}</div><div class="kpi-foot">${state.owners.length} active saver(s)</div></div>
+          <div class="card card-pad"><div class="kpi-top"><span class="kpi-label">${formatMonthLabel(state.selectedMonth)} Saved</span><span class="kpi-icon" style="background:var(--indigo-bg);color:var(--indigo);">&#10003;</span></div><div class="kpi-val tabular" style="color:var(--emerald);">${formatZAR(m.depositsThisMonthCents)}</div><div class="kpi-foot">Monthly check-in progress</div></div>
+          <div class="card card-pad"><div class="kpi-top"><span class="kpi-label">Total Payouts Paid</span><span class="kpi-icon" style="background:var(--amber-bg);color:var(--amber);">&#8599;</span></div><div class="kpi-val tabular">${formatZAR(totalPayoutsCents)}</div><div class="kpi-foot">${(state.payouts || []).length} distribution(s) recorded</div></div>
+        </section>
+
+        <section class="grid-2-1">
+          <div class="card card-pad">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+              <div><h2 class="card-title">Monthly Savings Contributions</h2><p class="card-sub">Group deposits recorded by month</p></div>
+              <span class="badge badge-emerald">Joint Savings</span>
+            </div>
+            ${buildCashFlowSvg()}
+          </div>
+          <div class="card card-pad"><h2 class="card-title">Member Savings Share</h2><p class="card-sub" style="margin-bottom:10px;">Each member's share of total deposits</p>${buildOwnerDonutSvg(m.ownerTotals)}</div>
+        </section>
+
+        <section class="grid-1-2">
+          <div class="card card-pad">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:11px;">
+              <div><h2 class="card-title">${formatMonthLabel(state.selectedMonth)} Member Check-In</h2><p class="card-sub">Monthly savings target tracker</p></div>
+              <button type="button" data-goto="owners" class="btn btn-outline btn-sm">Manage</button>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:9px;">
+              ${m.ownerTotals.map(o => `
+                <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:11px;border:1px solid ${o.metMonthTarget ? 'var(--emerald-border)' : 'var(--border)'};background:${o.metMonthTarget ? 'var(--emerald-bg)' : '#f8fafc'};">
+                  <div><div style="font-size:13px;font-weight:700;">${escapeHtml(o.name)}</div><div style="font-size:11.5px;color:var(--muted);" class="tabular">${formatZAR(o.monthPaidCents)} / ${formatZAR(o.monthlyTargetCents)}</div></div>
+                  ${o.metMonthTarget ? `<span class="badge badge-emerald">Saved</span>` : `<button type="button" data-quick-deposit="${o.id}" class="btn btn-primary btn-sm">+ Deposit</button>`}
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="card card-pad">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+              <div><h2 class="card-title">Recent Savings Activity</h2><p class="card-sub">Deposits, payouts &amp; reversals</p></div>
+              <button type="button" data-goto="ledger" class="btn btn-outline btn-sm">Full Ledger</button>
+            </div>
+            <div>
+              ${recent.length === 0 ? `<div class="soft-box" style="text-align:center;color:var(--muted);padding:24px;">No deposits recorded yet. Click <strong>+ Member Deposit</strong> to record your first contribution.</div>` : recent.map(item => `
+                <div class="activity-item">
+                  <div class="act-left">
+                    <div class="act-icon" style="background:${item.deltaCents >= 0 ? 'var(--emerald-bg)' : 'var(--rose-bg)'};color:${item.deltaCents >= 0 ? 'var(--emerald)' : 'var(--rose)'};">${item.deltaCents >= 0 ? '+' : '-'}</div>
+                    <div>
+                      <div class="act-title">${escapeHtml(item.party)} <span style="font-weight:400;color:var(--muted);">· ${escapeHtml(item.type)}</span></div>
+                      <div class="act-sub">${item.date} · ${escapeHtml(item.note)}</div>
+                    </div>
+                  </div>
+                  <div class="text-right">
+                    <div class="tabular" style="font-weight:700;font-size:13px;color:${item.displayCents >= 0 ? 'var(--emerald)' : 'var(--rose)'};">${item.displayCents >= 0 ? '+' : ''}${formatZAR(item.displayCents)}</div>
+                    <div class="tabular" style="font-size:11px;color:var(--muted);">Pool: ${formatZAR(item.runningBalanceCents)}</div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </section>
+      `;
+    };
+
+    const _origRenderOwners = renderOwners;
+    renderOwners = function(m) {
+      if (!isSavingsOnly()) return _origRenderOwners(m);
+      const targetTotal = state.owners.reduce((s, o) => s + o.monthlyTargetCents, 0);
+      const pct = targetTotal > 0 ? Math.min(100, Math.round((m.depositsThisMonthCents / targetTotal) * 100)) : 0;
+      const recentDeposits = state.contributions.slice().reverse();
+      return `
+        <section class="card card-pad" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;">
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:20px;">
+            <div class="field" style="margin:0;"><label for="ownerMonthPicker">Savings Month</label><input id="ownerMonthPicker" type="month" value="${state.selectedMonth}" style="width:auto;padding:6px 10px;" /></div>
+            <div><div class="kpi-label">Month Collected</div><div class="tabular" style="font-size:18px;font-weight:800;margin-top:2px;">${formatZAR(m.depositsThisMonthCents)} <span style="font-size:12px;color:var(--muted);font-weight:500;">/ ${formatZAR(targetTotal)} (${pct}%)</span></div></div>
+            <div><div class="kpi-label">Net Pool Cash</div><div class="tabular" style="font-size:18px;font-weight:800;color:var(--emerald);margin-top:2px;">${formatZAR(m.availableLiquidityCents)}</div></div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button id="openAddOwnerBtn" type="button" class="btn btn-outline">+ Add Member</button>
+            <button id="ownersSavingsPayoutBtn" type="button" class="btn btn-dark">Record Payout</button>
+            <button id="ownersDepositBtn" type="button" class="btn btn-primary">+ Log Deposit</button>
+          </div>
+        </section>
+
+        <section class="grid-4">
+          ${m.ownerTotals.map(o => {
+            const mpct = o.monthlyTargetCents > 0 ? Math.min(100, Math.round((o.monthPaidCents / o.monthlyTargetCents) * 100)) : 100;
+            const myPayouts = (state.payouts || []).filter(p => p.ownerId === o.id).reduce((s, p) => s + p.amountCents, 0);
+            return `
+              <div class="card card-pad" style="display:flex;flex-direction:column;justify-content:space-between;gap:13px;">
+                <div>
+                  <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+                    <div><div style="font-weight:700;font-size:15px;">${escapeHtml(o.name)}</div><div style="font-size:12px;color:var(--muted);">${escapeHtml(o.role)}</div></div>
+                    <span class="badge badge-slate tabular">${o.sharePct.toFixed(1)}%</span>
+                  </div>
+                  <div style="margin-top:12px;">
+                    <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;"><span style="color:var(--muted);">${formatMonthLabel(state.selectedMonth)}</span><strong class="tabular" style="color:${o.metMonthTarget ? 'var(--emerald)' : 'var(--amber)'};">${mpct}%</strong></div>
+                    <div class="prog-bg"><div class="prog-fill" style="width:${mpct}%;background:${o.metMonthTarget ? '#10b981' : '#f59e0b'};"></div></div>
+                    <div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);margin-top:4px;" class="tabular"><span>${formatZAR(o.monthPaidCents)}</span><span>Target ${formatZAR(o.monthlyTargetCents)}</span></div>
+                  </div>
+                  <div class="soft-box" style="margin-top:10px;padding:9px 11px;">
+                    <div style="display:flex;justify-content:space-between;font-size:11.5px;margin-bottom:3px;"><span style="color:var(--muted);">Total Saved</span><strong class="tabular">${formatZAR(o.contributedCents)}</strong></div>
+                    <div style="display:flex;justify-content:space-between;font-size:11.5px;"><span style="color:var(--muted);">Payouts Received</span><strong class="tabular">${formatZAR(myPayouts)}</strong></div>
+                  </div>
+                </div>
+                <div style="display:flex;gap:6px;">
+                  <button type="button" data-quick-deposit="${o.id}" class="btn btn-soft-emerald btn-sm" style="flex:1;">+ Deposit</button>
+                  <button type="button" data-savings-payout="${o.id}" class="btn btn-outline btn-sm" style="flex:1;">Payout</button>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </section>
+
+        <section class="card">
+          <div class="card-header"><div><h2 class="card-title">Member Deposit &amp; POP History</h2><p class="card-sub">Verified monthly contributions and proof-of-payment slips</p></div><span class="badge badge-slate">${recentDeposits.length} entries</span></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Date</th><th>Member</th><th>Cycle</th><th>Method &amp; POP</th><th class="text-right">Amount</th></tr></thead>
+              <tbody>
+                ${recentDeposits.length === 0 ? `<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:26px;">No deposits yet.</td></tr>` : recentDeposits.map(c => {
+                  const own = state.owners.find(o => o.id === c.ownerId);
+                  return `<tr>
+                    <td class="tabular">${c.date}</td>
+                    <td style="font-weight:600;">${escapeHtml(own ? own.name : c.ownerId)}</td>
+                    <td>${formatMonthLabel(c.month)}</td>
+                    <td>${escapeHtml(c.method)} ${c.popName ? `<button type="button" data-view-doc="${escapeHtml(c.popName)}" data-doc-key="${c.id}" class="btn btn-soft-sky btn-sm" style="margin-left:6px;">View POP</button>` : ''}</td>
+                    <td class="text-right tabular" style="font-weight:700;color:var(--emerald);">+${formatZAR(c.amountCents)}</td>
+                  </tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      `;
+    };
+
+    const _origRenderSettings = renderSettings;
+    renderSettings = function() {
+      const baseHtml = _origRenderSettings();
+      if (!isSavingsOnly() && !isHybridMode()) return baseHtml;
+      const g = state.savingsGoal || { title: 'Group Savings Goal', targetCents: 10000000, targetDate: '2027-12-15', payoutStyle: 'Shared Goal Distribution' };
+      const goalCard = `
+        <section class="card card-pad">
+          <h2 class="card-title">Joint Savings Goal &amp; Stokvel Rules</h2>
+          <p class="card-sub" style="margin-bottom:12px;">Configure your shared group target and payout distribution style</p>
+          <form id="savingsGoalForm" class="form-row" style="gap:12px;">
+            <div class="field"><label for="sgTitle">Goal Name</label><input id="sgTitle" type="text" value="${escapeHtml(g.title)}" required /></div>
+            <div class="field"><label for="sgTarget">Target Amount (ZAR)</label><input id="sgTarget" type="number" min="100" step="100" value="${(g.targetCents / 100).toFixed(0)}" required /></div>
+            <div class="field"><label for="sgDate">Target Date</label><input id="sgDate" type="date" value="${escapeHtml(g.targetDate || '2027-12-15')}" /></div>
+            <div class="field"><label for="sgStyle">Payout Style</label>
+              <select id="sgStyle">
+                <option value="Shared Goal Distribution" ${g.payoutStyle === 'Shared Goal Distribution' ? 'selected' : ''}>Shared Goal Distribution (Year-End Split)</option>
+                <option value="Rotating Stokvel Turn" ${g.payoutStyle === 'Rotating Stokvel Turn' ? 'selected' : ''}>Rotating Stokvel (Monthly Member Turn)</option>
+                <option value="Emergency / Investment Pool" ${g.payoutStyle === 'Emergency / Investment Pool' ? 'selected' : ''}>Long-Term Investment / Emergency Fund</option>
+              </select>
+            </div>
+            <div style="grid-column:1/-1;display:flex;justify-content:flex-end;">
+              <button type="submit" class="btn btn-primary">Save Savings Goal</button>
+            </div>
+          </form>
+        </section>`;
+      return goalCard + baseHtml;
+    };
+
+    function openSavingsPayoutModalFor(ownerId) {
+      const sel = document.getElementById('spOwnerSelect');
+      sel.innerHTML = state.owners.map(o => `<option value="${o.id}">${escapeHtml(o.name)} (${escapeHtml(o.role)})</option>`).join('');
+      if (ownerId) sel.value = ownerId;
+      document.getElementById('spDate').value = new Date().toISOString().slice(0, 10);
+      document.getElementById('spAmount').value = '2000';
+      document.getElementById('spRef').value = `PAY-${Math.floor(1000 + Math.random() * 9000)}`;
+      openModal('savingsPayoutModal');
+    }
+
+    document.getElementById('openSavingsPayoutTopBtn').addEventListener('click', () => openSavingsPayoutModalFor());
+    document.getElementById('savingsPayoutForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const ownerId = document.getElementById('spOwnerSelect').value;
+      const amtCents = Math.round((parseFloat(document.getElementById('spAmount').value) || 0) * 100);
+      const m = computeMetrics();
+      if (!ownerId || amtCents <= 0) return;
+      if (amtCents > m.availableLiquidityCents) { showToast('Amount exceeds available pool balance'); return; }
+      state.payouts = state.payouts || [];
+      state.payouts.push({
+        id: `PAY-${state.payouts.length + 101}`,
+        ownerId,
+        date: document.getElementById('spDate').value || new Date().toISOString().slice(0, 10),
+        amountCents: amtCents,
+        ref: document.getElementById('spRef').value.trim() || document.getElementById('spType').value
+      });
+      saveState(); closeModal('savingsPayoutModal'); render();
+      showToast(`Recorded ${formatZAR(amtCents)} member payout`);
+    });
+
+    const _origBindDynamic = bindDynamicEvents;
+    bindDynamicEvents = function() {
+      _origBindDynamic();
+      document.querySelectorAll('[data-savings-payout]').forEach(btn => btn.addEventListener('click', () => openSavingsPayoutModalFor(btn.dataset.savingsPayout)));
+      const osp = document.getElementById('ownersSavingsPayoutBtn');
+      if (osp) osp.addEventListener('click', () => openSavingsPayoutModalFor());
+      const sgf = document.getElementById('savingsGoalForm');
+      if (sgf) sgf.addEventListener('submit', e => {
+        e.preventDefault();
+        state.savingsGoal = {
+          title: document.getElementById('sgTitle').value.trim() || 'Group Savings Goal',
+          targetCents: Math.round((parseFloat(document.getElementById('sgTarget').value) || 100000) * 100),
+          targetDate: document.getElementById('sgDate').value || '2027-12-15',
+          payoutStyle: document.getElementById('sgStyle').value
+        };
+        saveState(); render(); showToast('Savings goal updated');
+      });
+    };
+
+    function applyProjectModeUI() {
+      const sav = isSavingsOnly();
+      document.querySelectorAll('[data-lending-only="true"]').forEach(el => { el.style.display = sav ? 'none' : ''; });
+      document.querySelectorAll('[data-savings-only="true"]').forEach(el => { el.style.display = sav ? 'inline-flex' : 'none'; });
+      const navOwners = document.getElementById('navOwnersLabel');
+      if (navOwners) navOwners.textContent = sav ? 'Members & Savings' : 'Owners & Profits';
+      const roleOwner = document.getElementById('roleOwnerBtn');
+      if (roleOwner) roleOwner.textContent = sav ? 'Member Portal' : 'Owner Portal';
+      const depBtn = document.getElementById('openDepositModalBtn');
+      if (depBtn) depBtn.textContent = sav ? '+ Member Deposit' : '+ Owner Deposit';
+      if (sav && ['borrowers', 'loans', 'compliance'].includes(state.currentView)) {
+        state.currentView = 'overview';
+      }
+      if (sav && state.portalRole === 'debtor') {
+        state.portalRole = 'admin';
+      }
+      const modeBadge = document.getElementById('activeProjectModeBadge');
+      if (modeBadge) modeBadge.textContent = modeLabel(state.projectMode);
+    }
+
+    const _origRender = render;
+    render = function() {
+      applyProjectModeUI();
+      _origRender();
+      if (isSavingsOnly()) {
+        document.getElementById('sidebarNcrLabel').innerHTML = `<span class="pulse-dot"></span>JOINT SAVINGS`;
+      }
+    };
+
+    // =========================================================================
+    // Supabase Auth & Multi-Tenant Project Controller
+    // =========================================================================
+    (function initMultiTenantEngine() {
+      const cfg = window.KULALEND_CONFIG || {};
+      const hasCloud = Boolean(cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY);
+      const base = (cfg.SUPABASE_URL || '').replace(/\/$/, '');
+      const apiKey = cfg.SUPABASE_ANON_KEY || '';
+      const AUTH_STORAGE_KEY = 'kulalend_auth_session_v2';
+      const ACTIVE_PROJ_KEY = 'kulalend_active_project_id_v2';
+
+      let authMode = 'signin';
+      let session = null;
+      let userProjects = [];
+      let activeProject = null;
+      let syncTimer = null;
+
+      function loadSession() {
+        try { return JSON.parse(localStorage.getItem(AUTH_STORAGE_KEY) || 'null'); } catch (e) { return null; }
+      }
+      function persistSession(s) {
+        session = s;
+        if (s) localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(s));
+        else localStorage.removeItem(AUTH_STORAGE_KEY);
+      }
+
+      function showAuthAlert(msg, type) {
+        const el = document.getElementById('authAlert');
+        el.textContent = msg;
+        el.className = 'auth-alert ' + (type || 'error');
+      }
+      function clearAuthAlert() {
+        const el = document.getElementById('authAlert');
+        el.textContent = '';
+        el.className = 'auth-alert';
+      }
+
+      async function authRequest(path, payload, useBearer) {
+        const headers = { 'apikey': apiKey, 'Content-Type': 'application/json' };
+        if (useBearer && session && session.access_token) {
+          headers['Authorization'] = 'Bearer ' + session.access_token;
+        }
+        const res = await fetch(base + path, {
           method: 'POST',
-          headers: { ...headers, 'Prefer': 'resolution=merge-duplicates' },
-          body: JSON.stringify({ id: wsId, state_json: state, updated_at: new Date().toISOString() })
-        }).catch(() => {});
+          headers,
+          body: payload ? JSON.stringify(payload) : undefined
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data.error_description || data.msg || data.message || `Auth error (${res.status})`);
+        }
+        return data;
+      }
+
+      async function refreshAccessToken() {
+        if (!session || !session.refresh_token) return false;
+        try {
+          const data = await authRequest('/auth/v1/token?grant_type=refresh_token', { refresh_token: session.refresh_token }, false);
+          if (data && data.access_token) {
+            persistSession({ ...session, ...data });
+            return true;
+          }
+        } catch (e) {}
+        return false;
+      }
+
+      async function dbFetch(path, opts = {}, retry = true) {
+        if (!hasCloud || !session || !session.access_token) throw new Error('Not signed in');
+        const headers = {
+          'apikey': apiKey,
+          'Authorization': 'Bearer ' + session.access_token,
+          'Content-Type': 'application/json',
+          ...(opts.headers || {})
+        };
+        const res = await fetch(base + path, { ...opts, headers });
+        if (res.status === 401 && retry) {
+          const ok = await refreshAccessToken();
+          if (ok) return dbFetch(path, opts, false);
+          persistSession(null);
+          openAuthGate('Your session expired. Please sign in again.');
+          throw new Error('Session expired');
+        }
+        const text = await res.text();
+        let json = null;
+        try { json = text ? JSON.parse(text) : null; } catch (e) {}
+        if (!res.ok) {
+          throw new Error((json && (json.message || json.details || json.hint)) || `Request failed (${res.status})`);
+        }
+        return json;
+      }
+
+      function updateUserUI() {
+        const card = document.getElementById('sidebarUserCard');
+        if (session && session.user) {
+          const u = session.user;
+          const name = (u.user_metadata && u.user_metadata.full_name) || (u.email ? u.email.split('@')[0] : 'Member');
+          document.getElementById('sidebarUserName').textContent = name;
+          document.getElementById('sidebarUserEmail').textContent = u.email || '';
+          card.style.display = 'flex';
+        } else {
+          card.style.display = 'none';
+        }
+      }
+
+      function updateProjectSwitcherUI() {
+        const nameEl = document.getElementById('activeProjectName');
+        const modeEl = document.getElementById('activeProjectModeBadge');
+        const codeEl = document.getElementById('activeProjectJoinCode');
+        const hubCopyBtn = document.getElementById('copyHubJoinCodeBtn');
+        if (activeProject) {
+          nameEl.textContent = activeProject.name;
+          modeEl.textContent = modeLabel(activeProject.mode);
+          codeEl.textContent = `Code: ${activeProject.join_code}`;
+          if (hubCopyBtn) hubCopyBtn.textContent = `Copy Code: ${activeProject.join_code}`;
+        } else {
+          nameEl.textContent = (state.settings && state.settings.businessName) || 'Local Workspace';
+          modeEl.textContent = modeLabel(state.projectMode || 'lending');
+          codeEl.textContent = 'Local Mode';
+          if (hubCopyBtn) hubCopyBtn.textContent = 'Local Mode';
+        }
+      }
+
+      function selectProject(proj) {
+        activeProject = proj;
+        localStorage.setItem(ACTIVE_PROJ_KEY, proj.id);
+        if (proj.state_json && Array.isArray(proj.state_json.owners)) {
+          state = proj.state_json;
+          state.projectMode = proj.mode || state.projectMode || 'lending';
+          if (!state.settings) state.settings = getDefaultState().settings;
+          state.settings.businessName = proj.name;
+        } else {
+          const uName = (session && session.user && session.user.user_metadata && session.user.user_metadata.full_name) || 'Founder';
+          state = buildFreshProjectState(proj.name, proj.mode || 'lending', uName, 200000, 10000000, 'Group Savings Goal', false);
+        }
+        updateProjectSwitcherUI();
+        render();
+        loadProjectMembers();
+      }
+
+      async function loadProjectMembers() {
+        const box = document.getElementById('projectMembersContainer');
+        if (!box) return;
+        if (!activeProject || !hasCloud || !session) {
+          box.innerHTML = `<div class="soft-box" style="color:var(--muted);">Sign in with Supabase Cloud to manage multi-user project members.</div>`;
+          return;
+        }
+        try {
+          const rows = await dbFetch(`/rest/v1/project_members?project_id=eq.${encodeURIComponent(activeProject.id)}&select=*&order=joined_at.asc`);
+          if (!Array.isArray(rows) || rows.length === 0) {
+            box.innerHTML = `<div class="soft-box" style="color:var(--muted);">No members listed yet.</div>`;
+            return;
+          }
+          box.innerHTML = rows.map(r => `
+            <div class="project-list-item">
+              <div>
+                <div style="font-weight:700;font-size:13px;">${escapeHtml(r.full_name || r.email || 'Member')}</div>
+                <div style="font-size:11.5px;color:var(--muted);">${escapeHtml(r.email || '')}</div>
+              </div>
+              <span class="badge ${r.role === 'owner' ? 'badge-emerald' : r.role === 'admin' ? 'badge-sky' : 'badge-slate'}" style="text-transform:capitalize;">${escapeHtml(r.role)}</span>
+            </div>
+          `).join('');
+        } catch (e) {
+          box.innerHTML = `<div class="soft-box" style="color:var(--rose);">Could not load members: ${escapeHtml(e.message)}</div>`;
+        }
+      }
+
+      function renderProjectList() {
+        const box = document.getElementById('projectListContainer');
+        if (!box) return;
+        if (!userProjects.length) {
+          box.innerHTML = `<div class="soft-box" style="text-align:center;padding:20px;">
+            <div style="font-weight:700;margin-bottom:6px;">No projects yet</div>
+            <div style="font-size:12px;color:var(--muted);margin-bottom:12px;">Create your first Joint Savings Club or Micro-Lending Pool, or join one with a code.</div>
+            <button type="button" id="emptyCreateProjBtn" class="btn btn-primary btn-sm">+ Create Your First Project</button>
+          </div>`;
+          const btn = document.getElementById('emptyCreateProjBtn');
+          if (btn) btn.addEventListener('click', () => switchHubTab('create'));
+          return;
+        }
+        box.innerHTML = userProjects.map(p => {
+          const isAct = activeProject && activeProject.id === p.id;
+          return `
+            <div class="project-list-item ${isAct ? 'active' : ''}">
+              <div>
+                <div style="font-weight:700;font-size:13.5px;">${escapeHtml(p.name)} <span class="badge badge-sky" style="margin-left:6px;">${modeLabel(p.mode)}</span></div>
+                <div class="mono" style="font-size:11px;color:var(--muted);margin-top:2px;">Join Code: ${escapeHtml(p.join_code)}</div>
+              </div>
+              <div style="display:flex;gap:6px;">
+                ${isAct ? `<span class="badge badge-emerald">Active</span>` : `<button type="button" data-open-proj="${p.id}" class="btn btn-dark btn-sm">Open</button>`}
+              </div>
+            </div>
+          `;
+        }).join('');
+        box.querySelectorAll('[data-open-proj]').forEach(btn => btn.addEventListener('click', () => {
+          const p = userProjects.find(x => x.id === btn.dataset.openProj);
+          if (p) { selectProject(p); closeModal('projectHubModal'); showToast(`Switched to ${p.name}`); }
+        }));
+      }
+
+      function switchHubTab(tab) {
+        document.querySelectorAll('[data-hub-tab]').forEach(b => b.classList.toggle('active', b.dataset.hubTab === tab));
+        document.getElementById('hubTabMy').style.display = tab === 'my' ? 'flex' : 'none';
+        document.getElementById('createProjectForm').style.display = tab === 'create' ? 'flex' : 'none';
+        document.getElementById('joinProjectForm').style.display = tab === 'join' ? 'flex' : 'none';
+        document.getElementById('hubTabTeam').style.display = tab === 'team' ? 'flex' : 'none';
+        if (tab === 'my') renderProjectList();
+        if (tab === 'team') loadProjectMembers();
+      }
+
+      async function loadUserProjects() {
+        try {
+          const rows = await dbFetch('/rest/v1/projects?select=*&order=created_at.asc');
+          userProjects = Array.isArray(rows) ? rows : [];
+          renderProjectList();
+          if (userProjects.length === 0) {
+            activeProject = null;
+            updateProjectSwitcherUI();
+            openModal('projectHubModal');
+            switchHubTab('create');
+            showToast('Welcome! Create your first project to get started.');
+          } else {
+            const savedId = localStorage.getItem(ACTIVE_PROJ_KEY);
+            const match = userProjects.find(p => p.id === savedId) || userProjects[0];
+            selectProject(match);
+          }
+        } catch (e) {
+          showToast('Cloud sync error: ' + e.message);
+        }
+      }
+
+      function openAuthGate(msg) {
+        clearAuthAlert();
+        if (msg) showAuthAlert(msg, 'error');
+        document.getElementById('authOverlay').classList.add('open');
+      }
+      function closeAuthGate() {
+        document.getElementById('authOverlay').classList.remove('open');
+      }
+
+      // Override saveState to sync active tenant project to Supabase
+      const _localSaveState = saveState;
+      saveState = function() {
+        _localSaveState();
+        if (!hasCloud || !session || !activeProject) return;
+        clearTimeout(syncTimer);
+        syncTimer = setTimeout(() => {
+          const payload = {
+            state_json: state,
+            name: (state.settings && state.settings.businessName) || activeProject.name,
+            updated_at: new Date().toISOString()
+          };
+          activeProject.state_json = state;
+          activeProject.name = payload.name;
+          updateProjectSwitcherUI();
+          dbFetch(`/rest/v1/projects?id=eq.${encodeURIComponent(activeProject.id)}`, {
+            method: 'PATCH',
+            body: JSON.stringify(payload)
+          }).catch(() => {});
+        }, 450);
       };
 
-      window.addEventListener('load', pullCloudState);
+      // Auth Tab Switching
+      function setAuthMode(m) {
+        authMode = m;
+        clearAuthAlert();
+        document.getElementById('authTabSignIn').classList.toggle('active', m === 'signin');
+        document.getElementById('authTabSignUp').classList.toggle('active', m === 'signup');
+        document.getElementById('authNameWrap').style.display = m === 'signup' ? 'block' : 'none';
+        document.getElementById('authSubmitBtn').textContent = m === 'signup' ? 'Create Account' : 'Sign In to Workspace';
+      }
+      document.getElementById('authTabSignIn').addEventListener('click', () => setAuthMode('signin'));
+      document.getElementById('authTabSignUp').addEventListener('click', () => setAuthMode('signup'));
+
+      document.getElementById('authForm').addEventListener('submit', async e => {
+        e.preventDefault();
+        clearAuthAlert();
+        const email = document.getElementById('authEmail').value.trim();
+        const password = document.getElementById('authPassword').value;
+        const fullName = document.getElementById('authFullName').value.trim();
+        const btn = document.getElementById('authSubmitBtn');
+        btn.disabled = true;
+        try {
+          if (authMode === 'signup') {
+            const data = await authRequest('/auth/v1/signup', {
+              email,
+              password,
+              data: { full_name: fullName || email.split('@')[0] }
+            }, false);
+            if (data && data.access_token) {
+              persistSession(data);
+              updateUserUI();
+              closeAuthGate();
+              await loadUserProjects();
+            } else {
+              showAuthAlert('Account created! Check your inbox to confirm your email, then sign in (or disable "Confirm email" in Supabase Auth -> Providers -> Email for instant login).', 'success');
+              setAuthMode('signin');
+            }
+          } else {
+            const data = await authRequest('/auth/v1/token?grant_type=password', { email, password }, false);
+            persistSession(data);
+            updateUserUI();
+            closeAuthGate();
+            await loadUserProjects();
+          }
+        } catch (err) {
+          showAuthAlert(err.message || 'Authentication failed', 'error');
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      document.getElementById('authLocalDemoBtn').addEventListener('click', () => {
+        closeAuthGate();
+        updateProjectSwitcherUI();
+        render();
+        showToast('Running in local offline sandbox mode');
+      });
+
+      document.getElementById('signOutBtn').addEventListener('click', async () => {
+        try { if (hasCloud && session) await authRequest('/auth/v1/logout', null, true); } catch (e) {}
+        persistSession(null);
+        activeProject = null;
+        userProjects = [];
+        updateUserUI();
+        openAuthGate();
+      });
+
+      // Project Hub UI Events
+      document.getElementById('openProjectHubBtn').addEventListener('click', () => {
+        openModal('projectHubModal');
+        switchHubTab('my');
+      });
+      document.querySelectorAll('[data-hub-tab]').forEach(b => b.addEventListener('click', () => switchHubTab(b.dataset.hubTab)));
+      document.querySelectorAll('[data-select-mode]').forEach(card => card.addEventListener('click', () => {
+        const mode = card.dataset.selectMode;
+        document.getElementById('newProjMode').value = mode;
+        document.querySelectorAll('[data-select-mode]').forEach(c => c.classList.toggle('active', c.dataset.selectMode === mode));
+        const showGoal = mode === 'savings' || mode === 'hybrid';
+        document.getElementById('newProjGoalWrap').style.display = showGoal ? 'block' : 'none';
+        document.getElementById('newProjGoalTitleWrap').style.display = showGoal ? 'block' : 'none';
+      }));
+
+      document.getElementById('activeProjectJoinCode').addEventListener('click', () => {
+        if (activeProject && activeProject.join_code) copyTextFallback(activeProject.join_code);
+      });
+      document.getElementById('copyHubJoinCodeBtn').addEventListener('click', () => {
+        if (activeProject && activeProject.join_code) copyTextFallback(activeProject.join_code);
+      });
+
+      document.getElementById('createProjectForm').addEventListener('submit', async e => {
+        e.preventDefault();
+        const name = document.getElementById('newProjName').value.trim();
+        const mode = document.getElementById('newProjMode').value;
+        const monthlyTargetCents = Math.round((parseFloat(document.getElementById('newProjMonthlyTarget').value) || 2000) * 100);
+        const goalTargetCents = Math.round((parseFloat(document.getElementById('newProjGoalTarget').value) || 100000) * 100);
+        const goalTitle = document.getElementById('newProjGoalTitle').value.trim() || 'Group Savings Goal';
+        const useDemo = document.getElementById('newProjStarter').value === 'demo';
+        const uName = (session && session.user && session.user.user_metadata && session.user.user_metadata.full_name) || 'Founder';
+        const initialState = buildFreshProjectState(name, mode, uName, monthlyTargetCents, goalTargetCents, goalTitle, useDemo);
+
+        if (!hasCloud || !session) {
+          state = initialState;
+          activeProject = null;
+          _localSaveState();
+          updateProjectSwitcherUI();
+          closeModal('projectHubModal');
+          render();
+          showToast(`Created local ${modeLabel(mode)} workspace`);
+          return;
+        }
+
+        const btn = document.getElementById('createProjSubmitBtn');
+        btn.disabled = true;
+        try {
+          const created = await dbFetch('/rest/v1/rpc/create_project_with_owner', {
+            method: 'POST',
+            body: JSON.stringify({
+              p_name: name,
+              p_mode: mode,
+              p_state: initialState,
+              p_full_name: uName
+            })
+          });
+          if (created && created.id) {
+            userProjects.push(created);
+            selectProject(created);
+            document.getElementById('createProjectForm').reset();
+            closeModal('projectHubModal');
+            showToast(`Created "${created.name}" (${modeLabel(created.mode)})`);
+          }
+        } catch (err) {
+          showToast('Could not create project: ' + err.message);
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      document.getElementById('joinProjectForm').addEventListener('submit', async e => {
+        e.preventDefault();
+        if (!hasCloud || !session) { showToast('Sign in to join a cloud project'); return; }
+        const code = document.getElementById('joinCodeInput').value.trim().toUpperCase();
+        const uName = (session && session.user && session.user.user_metadata && session.user.user_metadata.full_name) || '';
+        const btn = document.getElementById('joinProjSubmitBtn');
+        btn.disabled = true;
+        try {
+          const joined = await dbFetch('/rest/v1/rpc/join_project_by_code', {
+            method: 'POST',
+            body: JSON.stringify({ p_join_code: code, p_full_name: uName })
+          });
+          if (joined && joined.id) {
+            if (!userProjects.some(p => p.id === joined.id)) userProjects.push(joined);
+            selectProject(joined);
+            document.getElementById('joinProjectForm').reset();
+            closeModal('projectHubModal');
+            showToast(`Joined "${joined.name}"!`);
+          }
+        } catch (err) {
+          showToast(err.message || 'Invalid join code');
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      // Boot sequence
+      window.addEventListener('load', async () => {
+        if (!hasCloud) {
+          updateProjectSwitcherUI();
+          return;
+        }
+        const saved = loadSession();
+        if (saved && saved.access_token) {
+          session = saved;
+          updateUserUI();
+          await loadUserProjects();
+        } else {
+          openAuthGate();
+        }
+      });
     })();
   </script>
 </body>

@@ -1,0 +1,17 @@
+{
+  "name": "kulalend-os",
+  "version": "2.3.0",
+  "description": "KulaLend OS — Multi-Tenant Joint Savings, Stokvel & Micro-Lending Android App",
+  "private": true,
+  "scripts": {
+    "prepare:www": "node scripts/prepare-www.js",
+    "android:sync": "npm run prepare:www && npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/core": "^6.1.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.1.2"
+  }
+}

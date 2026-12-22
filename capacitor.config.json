@@ -1,0 +1,13 @@
+{
+  "appId": "com.kulalend.os",
+  "appName": "KulaLend OS",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  }
+}

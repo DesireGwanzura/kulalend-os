@@ -1,0 +1,67 @@
+name: Build KulaLend OS Android APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Set up Java 17 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Capacitor dependencies
+        run: npm install
+
+      - name: Prepare web bundle (www/)
+        run: npm run prepare:www
+
+      - name: Generate native Android project
+        run: |
+          npx cap add android
+          npx cap sync android
+
+      - name: Apply KulaLend OS Launcher Icons
+        run: |
+          for dir in android/app/src/main/res/mipmap-*; do
+            if [ -d "$dir" ]; then
+              cp icons/icon-512.png "$dir/ic_launcher.png" || true
+              cp icons/icon-512.png "$dir/ic_launcher_round.png" || true
+              cp icons/icon-512.png "$dir/ic_launcher_foreground.png" || true
+            fi
+          done
+
+      - name: Build installable Android APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Rename APK artifact
+        run: |
+          mkdir -p dist-apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk dist-apk/KulaLend-OS.apk
+
+      - name: Upload KulaLend-OS.apk
+        uses: actions/upload-artifact@v4
+        with:
+          name: KulaLend-OS-APK
+          path: dist-apk/KulaLend-OS.apk
+          retention-days: 30

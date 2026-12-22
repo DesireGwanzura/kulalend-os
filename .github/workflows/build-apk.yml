@@ -62,6 +62,16 @@ jobs:
       - name: Prepare web bundle (www/)
         run: npm run prepare:www
 
+      - name: Package cross-platform KulaLend PWA
+        run: tar -czf KulaLend-PWA.tar.gz -C www .
+      - name: Upload KulaLend PWA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: KulaLend-PWA-Web-Bundle
+          path: KulaLend-PWA.tar.gz
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Generate and configure native Android project
         env:
           GITHUB_RUN_NUMBER: ${{ github.run_number }}

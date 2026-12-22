@@ -2263,6 +2263,18 @@
       document.body.removeChild(ta);
     }
     function downloadTextFile(filename, content, mime) {
+      if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.KulaNative) {
+        window.Capacitor.Plugins.KulaNative.saveFile({
+          filename,
+          content,
+          mimeType: mime || 'text/plain;charset=utf-8;'
+        }).then(() => {
+          showToast(`Saved ${filename} to Downloads`);
+        }).catch(err => {
+          showToast('Export error: ' + ((err && err.message) || 'Could not save file'));
+        });
+        return;
+      }
       const blob = new Blob([content], { type: mime || 'text/plain;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a'); a.href = url; a.download = filename;
@@ -2888,6 +2900,34 @@
       else if (h === 'owner-portal') state.portalRole = 'owner';
       else if (h === 'debtor-portal') state.portalRole = 'debtor';
     }
+    window.__kulaHandleBack = function () {
+      const authGate = document.getElementById('authOverlay');
+      if (authGate && authGate.classList.contains('open')) return false;
+      const openModals = Array.from(document.querySelectorAll('.modal-overlay.open'));
+      if (openModals.length > 0) {
+        const topModal = openModals[openModals.length - 1];
+        if (topModal.id === 'projectHubModal' && window.KulaCloud && !window.KulaCloud.getActiveProject() && window.KULALEND_CONFIG && window.KULALEND_CONFIG.SUPABASE_URL) {
+          return false;
+        }
+        topModal.classList.remove('open');
+        return true;
+      }
+      const sidebar = document.getElementById('sidebar');
+      if (sidebar && sidebar.classList.contains('open')) {
+        sidebar.classList.remove('open');
+        const backdrop = document.getElementById('sidebarBackdrop');
+        if (backdrop) backdrop.classList.remove('open');
+        return true;
+      }
+      if (state && state.currentView && state.currentView !== 'overview') {
+        state.currentView = 'overview';
+        if (window.location.hash) history.replaceState(null, '', window.location.pathname + window.location.search);
+        render();
+        return true;
+      }
+      return false;
+    };
+
     window.addEventListener('hashchange', () => { applyHashRoute(); render(); });
     applyHashRoute();
     render();

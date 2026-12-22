@@ -5,7 +5,8 @@
   "private": true,
   "scripts": {
     "prepare:www": "node scripts/prepare-www.js",
-    "android:sync": "npm run prepare:www && npx cap sync android"
+    "android:configure": "node scripts/configure-android.js",
+    "android:sync": "npm run prepare:www && npx cap sync android && npm run android:configure"
   },
   "dependencies": {
     "@capacitor/android": "^6.1.2",

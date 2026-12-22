@@ -19,8 +19,10 @@ const iconsSrc = path.join(root, 'icons');
 const iconsDst = path.join(www, 'icons');
 if (fs.existsSync(iconsSrc)) {
   fs.mkdirSync(iconsDst, { recursive: true });
-  for (const f of fs.readdirSync(iconsSrc)) {
-    fs.copyFileSync(path.join(iconsSrc, f), path.join(iconsDst, f));
+  for (const f of ['icon-192.png', 'icon-512.png']) {
+    if (fs.existsSync(path.join(iconsSrc, f))) {
+      fs.copyFileSync(path.join(iconsSrc, f), path.join(iconsDst, f));
+    }
   }
 }
 

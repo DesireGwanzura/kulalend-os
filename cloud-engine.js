@@ -5,8 +5,14 @@
 (function () {
   'use strict';
 
+  const isNativeApp = Boolean(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
+
   if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+    if (isNativeApp) {
+      navigator.serviceWorker.getRegistrations().then(regs => regs.forEach(r => r.unregister())).catch(() => {});
+    } else {
+      window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+    }
   }
 
   const cfg = window.KULALEND_CONFIG || {};
@@ -300,10 +306,16 @@
           const isPdf = /\.pdf$/i.test(docName || storagePath);
           document.getElementById('docModalMeta').textContent = 'Private encrypted file (expires in 5 min)';
           document.getElementById('docModalBody').innerHTML = isPdf
-            ? `<div style="display:flex;flex-direction:column;gap:10px;">
-                <iframe src="${fullUrl}" style="width:100%;height:380px;border:1px solid var(--border);border-radius:10px;"></iframe>
-                <a href="${fullUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm" style="text-decoration:none;align-self:flex-end;">Open PDF in New Tab</a>
-              </div>`
+            ? (isNativeApp
+              ? `<div class="soft-box" style="display:flex;flex-direction:column;align-items:center;gap:12px;padding:24px;text-align:center;">
+                  <div style="font-weight:700;font-size:14px;color:var(--text);">${escapeHtml(docName || 'Encrypted PDF Document')}</div>
+                  <div style="font-size:12px;color:var(--muted);">Signed link ready. Tap below to view in your device PDF viewer.</div>
+                  <a href="${fullUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm" style="text-decoration:none;">Open PDF Document</a>
+                </div>`
+              : `<div style="display:flex;flex-direction:column;gap:10px;">
+                  <iframe src="${fullUrl}" style="width:100%;height:380px;border:1px solid var(--border);border-radius:10px;"></iframe>
+                  <a href="${fullUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm" style="text-decoration:none;align-self:flex-end;">Open PDF in New Tab</a>
+                </div>`)
             : `<div style="display:flex;flex-direction:column;gap:10px;">
                 <img src="${fullUrl}" alt="${escapeHtml(docName)}" style="width:100%;max-height:420px;object-fit:contain;border-radius:10px;border:1px solid var(--border);" />
                 <a href="${fullUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm" style="text-decoration:none;align-self:flex-end;">Download Original</a>
@@ -1181,7 +1193,8 @@
     const btn = document.getElementById('forgotPasswordBtn');
     btn.disabled = true;
     try {
-      await authRequest('/auth/v1/recover', { email, redirect_to: window.location.origin }, false);
+      const recoverPayload = isNativeApp ? { email } : { email, redirect_to: window.location.origin };
+      await authRequest('/auth/v1/recover', recoverPayload, false);
       showAuthAlert(`Password reset link sent to ${email}. Check your inbox.`, 'success');
     } catch (err) {
       showAuthAlert(err.message || 'Could not send reset email', 'error');

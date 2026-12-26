@@ -4,8 +4,8 @@
   "description": "Multi-tenant joint savings, stokvel, capital pool, and South African NCA micro-lending OS.",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#0b1120",
-  "theme_color": "#0b1120",
+  "background_color": "#090A0F",
+  "theme_color": "#090A0F",
   "orientation": "portrait-primary",
   "icons": [
     {

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kulalend-os-v8';
+const CACHE_NAME = 'kulalend-os-v9';
 const ASSETS = ['./', './index.html', './config.js', './cloud-engine.js', './manifest.json', './icon.svg', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', e => {
